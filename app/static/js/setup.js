@@ -54,7 +54,7 @@ function build() {
     <section class="suAbout">
       <h3>このアプリのしくみ</h3>
       <p>Auto Note Plotter は、Beat Saber の譜面を自動で作るアプリです。</p>
-      <p><b>ノーツの置き方</b>（どこに置くか・左右どちらの手で切るか・どの向きに切るか）は、<b>BeatLeader のランク譜面から集めた「型」</b>
+      <p><b>ノーツの置き方</b>（どこに置くか・左右どちらの手で切るか・どの向きに切るか）は、<b>BeatLeader と ScoreSaber のランク譜面から集めた「型」</b>
         （人が作った譜面によく出てくる、数回の振りのまとまり）を組み合わせて、決まりと計算で自動的に決めます。ノーツを置くのに AI（学習済みのモデル）は使いません。</p>
       <p>ノーツを置く前に<b>曲を理解します</b>。曲を「歌・ドラム・ベース・その他」の4つの音に分けて、歌が入る所・ドラムが鳴る所・盛り上がる所を調べ、
         ノーツを置くタイミングの手がかりにします。</p>
@@ -143,7 +143,7 @@ async function pick(kind, inputId, then) {
   try {
     const r = await call('POST', '/api/setup/pick', {kind, initial: $(inputId).value});
     if (r.path) { $(inputId).value = r.path; if (then) then(); }
-  } catch (e) { msg(inputId === 'suWorkPath' ? 'suWorkMsg' : 'suOptMsg', '選ぶ窓を出せませんでした（場所を文字で入れてください）: ' + e.message, true); }
+  } catch (e) { msg(inputId === 'suWorkPath' ? 'suWorkMsg' : 'suOptMsg', '選ぶ窓を出せませんでした（場所を文字で書いてください）: ' + e.message, true); }
 }
 
 function msg(id, text, bad) { const el = $(id); el.textContent = text || ''; el.classList.toggle('bad', !!bad); }
@@ -241,9 +241,9 @@ function render() {
   const lib = ST.library;
   mark('suLibMark', lib.ok);
   $('suLibState').innerHTML = lib.ok
-    ? `<p>✓ ${lib.dist ? `アプリに同梱（BeatLeader のランク譜面 ${lib.maps ? lib.maps.toLocaleString() + ' 曲' : ''}から集めた型・作成日 ${esc(date(lib.made_at || lib.built_at))}）`
+    ? `<p>✓ ${lib.dist ? `アプリに同梱（${lib.ss ? 'BeatLeader と ScoreSaber' : 'BeatLeader'} のランク譜面 ${lib.maps ? lib.maps.toLocaleString() + ' 曲' : ''}から集めた型・作成日 ${esc(date(lib.made_at || lib.built_at))}）`
         : `開発用の型のデータベースを使用中（${esc(lib.path)}）`}。ノーツの置き方は、この型から選びます。</p>`
-    : `<p class="bad">見つかりません。アプリをインストールし直してください（data フォルダに入っています）。<br><span class="sub">${esc(lib.why || '')}</span></p>`;
+    : `<p class="bad">使えません（見つからない・版が合わない）。アプリをインストールし直してください（data フォルダに入っています）。<br><span class="sub">${esc(lib.why || '')}</span></p>`;
   mark('suNlmMark', ST.nlm.ok);
   if (!ST.nlm.ok) { $('suNlmMark').textContent = '・'; $('suNlmMark').className = 'suMark'; }   // なくても動く＝警告にしない
   if (document.activeElement !== $('suNlm')) $('suNlm').value = ST.nlm.path || '';
@@ -449,7 +449,7 @@ function topButton(p) {
   if (rec) { const d = document.createElement('span'); d.className = 'suDot'; d.setAttribute('aria-hidden', 'true'); b.appendChild(d); }
   b.title = !ST.ready ? '足りない物があります（押すと準備の窓が開きます）'
     : rec ? '音を分ける部品に、おすすめの更新があります（今のままでも使えます・押すと準備の窓が開きます）'
-    : '準備と設定（作業フォルダ・音を分ける部品・★を測る部品・NLM の場所）';
+    : '準備と設定（作業フォルダ・音を分ける部品・★を測る部品・型のライブラリ・NLM の場所）';
 }
 
 // 起動のたびに揃っているかを確かめ、足りなければ（初回・部品が消えた・インストールが途中で止まった・使ってはいけない版・古すぎる版）
@@ -468,6 +468,12 @@ export async function check() {
 
 // 「NLM で開く」を使えるか（準備の様子をまだ読んでいない時は止めない）
 export function nlmOk() { return !ST || !ST.nlm || !!ST.nlm.ok; }
+// 音を分ける部品の速さ（取り込みの時間の目安・importer.js）: 'gpu'・'cpu'・null（分からない＝準備の様子をまだ読んでいない・開発の PC の .venv-sep）。
+// 種類は app/setup.py の sep_state の variant（cu128・cu126＝GPU 版・cpu＝CPU 版・dev）
+export function sepSpeed() {
+  const v = ST && ST.sep && ST.sep.ok ? ST.sep.variant : null;
+  return v === 'cpu' ? 'cpu' : v && v !== 'dev' ? 'gpu' : null;
+}
 
 export function init(app) {
   A = app;

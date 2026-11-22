@@ -146,6 +146,7 @@ def test_check_newer_shows_notes_between(U):
     assert j['ok'] and j['newer'] and j['latest'] == NEW and j['current'] == CUR and j['auto'] == 'ok'
     assert [n['version'] for n in j['notes']] == ['v0.3.0', 'v0.2.1']   # 今の版より新しい分だけ・新しい順
     assert j['size'] == len(package(NEW)) and U.R.hits == ['/releases/latest/download/update.json']
+    assert j['need'] == len(package(NEW)) * U.update.SPACE_FACTOR   # 画面の「展開と合わせて空きが約 N MB」＝ダウンロードの前に確かめる値
 
 
 @pytest.mark.parametrize('ver', ['v0.2.0', 'v0.1.9'])

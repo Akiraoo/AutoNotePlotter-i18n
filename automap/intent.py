@@ -504,7 +504,7 @@ def _apply_set(hits, r, st, idx, ons, secs, bars, vocal_at, scale=None):
         else:
             did.append(f'案の番号が使えない（{st["variant"]!r}）ので既定の作り方')
     if 'rare' in st:   # 珍しい型まで: テーマは __main__ が広げた型の束から小節ごとに選ぶ（打点は変えない）
-        did.append('珍しい型まで（テーマを少ない曲にしか出ない型まで広げた束から）' if rare_of(st) else '珍しい型まで: 切')
+        did.append('ごく珍しい型まで（テーマを少ない曲（2 曲以上）にしか出ない型まで広げた束から）' if rare_of(st) else 'ごく珍しい型まで: 切')
     if 'band' in st:   # ★の帯: テーマは __main__ が★の帯を変えた型の束から小節ごとに選ぶ（打点は変えない）
         did.append(f'{band_text(st["band"])}（テーマをその★の帯の型から選び直す）' if band_of(st['band']) is not None
                    else f'★の帯の値が使えない（{st["band"]!r}）ので既定')

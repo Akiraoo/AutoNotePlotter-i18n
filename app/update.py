@@ -94,6 +94,7 @@ PREV_PREFIX = '_previous_'           # 差し替える前の版の退避（_prev
 MAX_MANIFEST = 1 << 20
 MAX_ZIP = 1 << 30
 MAX_UNZIP = 4 << 30
+SPACE_FACTOR = 4                     # 更新に要る空き＝zip の大きさ × これ（zip＋展開した物＝zip の 3 倍ほど。前の版は移すだけなので増えない）
 _VER_RE = re.compile(r'v(\d{1,4})\.(\d{1,4})\.(\d{1,4})')
 _TAG_RE = re.compile(r'[A-Za-z0-9][A-Za-z0-9._-]{0,63}')
 _SHA_RE = re.compile(r'[0-9a-f]{64}')
@@ -386,7 +387,7 @@ class Updater:
         urgent = urgent_for(m['urgent'], cur, m['version']) if newer else None
         changed = self.remember(m, cfg_path) if cfg_path is not None else False
         return {'ok': True, 'current': cur, 'latest': m['version'], 'newer': newer, 'notes': notes,
-                'size': m['zip']['size'] if m['zip'] else 0, 'auto': 'manual' if m['manual'] else self.auto_mode(),
+                'size': m['zip']['size'] if m['zip'] else 0, 'need': m['zip']['size'] * SPACE_FACTOR if m['zip'] else 0, 'auto': 'manual' if m['manual'] else self.auto_mode(),
                 'ready': bool(self.ready and self.ready['version'] == m['version']),
                 'urgent': urgent is not None, 'urgent_why': urgent or '', 'self_ng': cur in m['ng']['app'], 'ng_why': m['ng']['why'],
                 'ng_changed': changed}
@@ -420,7 +421,7 @@ class Updater:
                 free = shutil.disk_usage(self.app_dir).free
             except OSError:
                 free = None
-            need = m['zip']['size'] * 4   # zip＋展開した物（zip の 3 倍ほど）。前の版は移すだけなので増えない
+            need = m['zip']['size'] * SPACE_FACTOR   # zip＋展開した物（画面の「空きが約 N MB 要ります」も同じ値＝check の need）
             if free is not None and free < need:
                 raise UpdateError('noSpace', f'{need / 1e6:.0f}MB ほど要る・空き {free / 1e6:.0f}MB')
             self.ready = None

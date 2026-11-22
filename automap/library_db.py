@@ -29,6 +29,9 @@ ROOT = Path(__file__).resolve().parent.parent
 CONFIG = config.path()
 BUNDLED = config.app_root() / 'data' / 'library-dist.sqlite'   # 配布物に入れた配布用のライブラリ（tools/library_build/make_dist.py・配布物のふりは同梱物の場所）
 FREQ = ('定番', 'よくある', '珍しい')
+# 珍しさの段（2026-11-16 利用者・docs/ライブラリ仕様.md 6.13）: 「珍しい」を出た曲の数で 3 つに分けた物（4 曲〜・3 曲・2 曲）。
+# 型ごとの項目 rarity（freq は今の 3 区分のまま＝画面・保存した設定・freq の絞り込みは変わらない）
+RARITY = ('定番', 'よくある', 'やや珍しい', '珍しい', 'ごく珍しい')
 HARD = ('やさしい', 'ふつう', '難しい')
 DEFAULT_DIFFS = ('Expert', 'ExpertPlus')
 
@@ -80,11 +83,22 @@ def _names(js):
     return {n.lower() for n in json.loads(js or '[]') if n}
 
 
+def _has_col(con, table, col):
+    """表に列があるか（ScoreSaber の印 ss_ranked は 2026-11-16 から。前に作ったデータベースは印無し＝ScoreSaber の難易度は入らない）"""
+    try:
+        return any(r[1] == col for r in con.execute(f'PRAGMA table_info({table})'))
+    except sqlite3.DatabaseError:
+        return False
+
+
 def _select(con, f, themes=True):
     """絞り込みに入る難易度 → {難易度の id: (曲の id, 1拍の秒, ★, 年, 並び)}。
-    themes＝library_themes.py と同じ決まり（ノーツ 50 以上・Expert／Expert+ で読めない所がある曲は曲ごと除く）"""
+    themes＝library_themes.py と同じ決まり（ノーツ 50 以上・Expert／Expert+ で読めない所がある曲は曲ごと除く）。
+    'ranked' には ScoreSaber のランクの難易度（diffs.ss_ranked・BL のランクでない物）も入る（2026-11-16 利用者「全部入れる」）。
+    ss=False で BeatLeader のランクだけ（頻度の区分の線・テーマのしきい値を据え置くための曲の数）"""
     ranks = set(f.get('diffs') or DEFAULT_DIFFS)
     srcs = set(f.get('sources') or ('ranked', 'local'))
+    use_ss = f.get('ss', True) and _has_col(con, 'diffs', 'ss_ranked')
     stars, years = f.get('stars'), f.get('years')
     if not isinstance(years, (list, tuple)):   # 時期の「自動」（library_use.AUTO）が曲の時期に置き換えられずに来た＝年は絞らない
         years = None
@@ -94,7 +108,8 @@ def _select(con, f, themes=True):
     drop = {m.lower() for m in f.get('exclude_mappers') or []}
     rows = con.execute(
         'SELECT d.id, d.map_id, d.difficulty, d.missing, d.mods, d.bpm_change, d.notes, d.err, d.bl_ranked, d.stars, d.star_approx, d.pos, '
-        'd.stats IS NOT NULL, m.place, m.hash, m.ord, m.bpm, m.year, m.mappers, m.v4, m.err, m.on_beatsaver, m.own '
+        'd.stats IS NOT NULL, m.place, m.hash, m.ord, m.bpm, m.year, m.mappers, m.v4, m.err, m.on_beatsaver, m.own, '
+        f'{"d.ss_ranked" if use_ss else "0"} '
         'FROM diffs d JOIN maps m ON m.id = d.map_id WHERE d.characteristic = ?', ('Standard',)).fetchall()
     bad = {r[1] for r in rows if r[2] in ranks and r[7]} if themes else set()
     local_hashes = {r[14] for r in rows if r[13] == 'local' and r[14]}
@@ -104,7 +119,7 @@ def _select(con, f, themes=True):
             ranked_copy.setdefault(r[14], r[1])
     out = {}
     for (did, mid, rank, missing, mods, bpmch, notes, err, blr, st, approx, pos, has_stats,
-         place, h, ordv, bpm, year, mappers, v4, merr, onbs, own) in rows:
+         place, h, ordv, bpm, year, mappers, v4, merr, onbs, own, ssr) in rows:
         if rank not in ranks or missing or mods or bpmch or v4 or merr or mid in bad or not bpm or bpm <= 0:
             continue
         if own and not f.get('include_own'):
@@ -114,7 +129,7 @@ def _select(con, f, themes=True):
         if not themes and not has_stats:
             continue
         take = 'local' in srcs and place == 'local'
-        if not take and 'ranked' in srcs and blr:
+        if not take and 'ranked' in srcs and (blr or ssr):
             take = ranked_copy.get(h) == mid and not ('local' in srcs and h in local_hashes)
         if not take:
             continue
@@ -151,6 +166,23 @@ def _freq(maps, songs):
     return FREQ[2]
 
 
+def _rarity(maps, songs):
+    """珍しさの段（RARITY）: 定番・よくあるは _freq と同じ。珍しいは出た曲の数で やや珍しい（4 曲〜）・珍しい（3 曲）・ごく珍しい（2 曲）"""
+    c = _freq(maps, songs)
+    if c != FREQ[2]:
+        return c
+    return RARITY[2] if maps >= 4 else RARITY[3] if maps == 3 else RARITY[4]
+
+
+def base_songs(con, f, sel=None):
+    """頻度の区分の線・テーマのしきい値を決める曲の数＝BeatLeader のランクだけの曲の数（2026-11-16 利用者「しきい値は据え置き」＝
+    ScoreSaber を足しても線を上げない）。ScoreSaber の印が無いデータベース・ss=False の時は絞り込みの曲の数のまま"""
+    if f.get('ss', True) and _has_col(con, 'diffs', 'ss_ranked'):
+        return len({v[0] for v in _select(con, dict(f, ss=False)).values()})
+    sel = _select(con, f) if sel is None else sel
+    return len({v[0] for v in sel.values()})
+
+
 def _classify_hard(items, star_mid):
     """置き方の難しさの点＝形（build_db.hard_parts）＋振りの速さ（同じ手の振りの間 0.3 秒より短いほど）＋★の中央値×0.2。
     区分は絞り込みの中の三分位"""
@@ -173,8 +205,9 @@ def export_themes(filters=None, out_path=None, db=None):
     f = dict(filters or {})
     con = open_db(db)
     sel = _select(con, f)
-    _sel_table(con, sel)
     songs = len({v[0] for v in sel.values()})
+    base = base_songs(con, f, sel)   # 頻度の区分の線は BL のランクだけの曲の数で（据え置き）
+    _sel_table(con, sel)
     acc = {}
     for pid, kind, did, runs, gaps, first in con.execute(
             "SELECT o.pattern_id, p.kind, o.diff_id, o.runs, o.gaps, o.first FROM occurrences o JOIN sel s ON s.diff_id = o.diff_id "
@@ -211,7 +244,8 @@ def export_themes(filters=None, out_path=None, db=None):
              'sec': round(statistics.median(a['sec']), 3)}
         r.update(stars=round(statistics.median(a['stars']), 2) if a['stars'] else None,
                  years=[min(a['years']), max(a['years'])] if a['years'] else None, diffs=a['diffs'],
-                 freq=_freq(len(a['maps']), songs), _hs=p[10], _hp=json.loads(p[11]), _first=a['first'])
+                 freq=_freq(len(a['maps']), base), rarity=_rarity(len(a['maps']), base), _hs=p[10], _hp=json.loads(p[11]),
+                 _first=a['first'])
         return r
 
     hands, pairs = [], []
@@ -223,13 +257,15 @@ def export_themes(filters=None, out_path=None, db=None):
             a, b = p[2].split('|')
             pairs.append(pack(pid, {'a': json.loads(a), 'b': json.loads(b), 'shape_a': json.loads(p[8]), 'shape_b': json.loads(p[9])}))
     out = {'songs': songs, 'ranks': list(f.get('diffs') or DEFAULT_DIFFS)}
+    if base != songs:   # ScoreSaber の譜面が入った時だけ（入っていなければ前と同じ形）
+        out['base_songs'] = base
     for name, items in (('hands', hands), ('pairs', pairs)):
         _classify_hard(items, star_mid)
         items.sort(key=lambda r: (-r['maps'], r['_first']))   # 同じ数は最初に出てきた順（library_themes.py と同じ）
         items[:] = [_limit(it, f) for it in items if _ok(it, f)]
         out[name] = items
     if f.get('once', True):
-        out['once'] = _once(con, f, songs, star_mid)
+        out['once'] = _once(con, f, base, star_mid)
     info = info_of(con)
     out['library'] = {'built_at': info.get('built_at'), 'schema_version': info.get('schema_version'),
                       'extract_version': info.get('extract_version'), 'filters': f}
@@ -283,7 +319,7 @@ def _once(con, f, songs, star_mid):
         p = pats[pid]
         items.append({'seq': json.loads(p[1]), 'cells': p[2], 'move': p[3], 'row': p[4], 'diag': p[5], 'width': p[6],
                       'maps': m, 'count': n, 'gap': round(gap, 3), 'sec': round(sec, 3), 'stars': round(st, 2) if st is not None else None,
-                      'freq': _freq(m, songs), '_hs': p[7], '_hp': json.loads(p[8])})
+                      'freq': _freq(m, songs), 'rarity': _rarity(m, songs), '_hs': p[7], '_hp': json.loads(p[8])})
     _classify_hard(items, star_mid)
     return [_limit(it, f) for it in items if _ok(it, f)]
 

@@ -1,9 +1,9 @@
 """Beat Saber へ直接書き出す部品（automap/bs_export.py＝NLM の exportMap の写し）の約束。
 
 - 作り物の全部入りの譜面（tests/data/bs_export/rich.nlmf・rich2.nlmf: ボム・壁・アーク・チェーン・ライト・色のブースト・v2・テンポの変化・
-  Music の切り貼り・標準外の項目・隠れた所・開いていない難易度・繋いでいない INFO のノード 等）を、見えない NLM（コミット 8b378d09）で
-  書き出させた物（rich-nlm/・rich2-nlm/・tools/nlm_export_check.py --headless で作った・音源は読まない）とバイトまで同じ。
-  NLM の版が上がったら作り直して比べる。
+  Music の切り貼り・標準外の項目・隠れた所・開いていない難易度・繋いでいない INFO のノード 等）を、見えない NLM（コミット 8b378d09 で
+  作り、2026-11-15 に d8e2349＝v3.2.0 の lightTranslationEventBoxGroups で作り直した）で書き出させた物（rich-nlm/・rich2-nlm/・
+  tools/nlm_export_check.py --headless で作った・音源は読まない）とバイトまで同じ。NLM の版が上がったら作り直して比べる。
 - JS と同じ数・文字の書き方・Math.round。書き出す印・足りない物・写していない物（BsExportError）・画面で入れた情報の書き込み。
 - song.egg（無音追加・切り貼り・音量）のサンプルの位置（ffmpeg の adelay・atrim と同じ数）・.nlm-egg.json の印・やめる。
 ネット・NLM・ffmpeg は使わない。譜面と音はここで作る作り物だけ。
@@ -133,6 +133,30 @@ def test_rich_details():
     assert info['_songName'] == '作り物 "引用"\\ テスト'           # 最後に繋いだ曲情報のノード
     assert info['_previewStartTime'] == 7.5                       # 試聴のノード（元の音源の秒）＋無音追加
     assert B.build(proj, None, audio=False)['chosen'] == ['ExpertPlus']   # 既定は書き出す印の難易度だけ
+
+
+def _dat(base, v3=True):
+    flat = {'notes': [], 'bombs': [], 'walls': [], 'arcs': [], 'chains': [], 'lightEvents': []}
+    return B.diff_json({'name': 'HardStandard.dat', 'v3': v3, 'base': base, 'flat': flat}, B.Tempo({'bpm': 120}))
+
+
+def test_light_translation():
+    """v3.2.0 の難易度には lightTranslationEventBoxGroups を必ず書く（NLM d8e2349・2026-11-15・BeatSaver が「Must be present」で受け付け
+    なかった・ゲームは読める）。場合分けは NLM の test_export_light_translation と同じ（前の .nlmf・新しい難易度・土台の形の違い）"""
+    new = new_project._empty_diff('HardStandard.dat')['base']
+    old = {k: v for k, v in new.items() if k != 'lightTranslationEventBoxGroups'}   # 前の NLM の雛形（.nlmf に保存された土台）
+    for base in (old, new):
+        d = _dat(base)
+        ks = list(d)
+        assert ks[ks.index('lightRotationEventBoxGroups') + 1] == 'lightTranslationEventBoxGroups' and d['lightTranslationEventBoxGroups'] == []
+    box = [{'b': 1, 'g': 0, 'e': []}]
+    d = _dat({**old, 'lightTranslationEventBoxGroups': box})             # 土台にあれば中身はそのまま（場所は回転の直後へ）
+    assert d['lightTranslationEventBoxGroups'] == box and list(d).index('lightTranslationEventBoxGroups') == list(d).index('lightRotationEventBoxGroups') + 1
+    assert _dat({**old, 'lightTranslationEventBoxGroups': 'x'})['lightTranslationEventBoxGroups'] == []   # 配列でなければ空
+    assert list(_dat({k: v for k, v in old.items() if k != 'lightRotationEventBoxGroups'}))[-1] == 'lightTranslationEventBoxGroups'   # 回転が無ければ末尾
+    assert 'lightTranslationEventBoxGroups' not in _dat({**old, 'version': '3.0.0'})   # 3.2.0 の時だけ
+    v2 = _dat({'_version': '2.2.0', '_notes': [], '_obstacles': [], '_events': []}, v3=False)
+    assert 'lightTranslationEventBoxGroups' not in v2 and v2['_version'] == '2.2.0'
 
 
 def test_plan_contract():

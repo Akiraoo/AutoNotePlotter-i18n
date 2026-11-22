@@ -34,12 +34,12 @@ CREATE TABLE maps (
   id INTEGER PRIMARY KEY, place TEXT, folder TEXT, ord INTEGER, hash TEXT, key TEXT,
   ranked INTEGER, on_beatsaver INTEGER, song TEXT, sub TEXT, artist TEXT, level_author TEXT, mappers TEXT,
   uploaded TEXT, year INTEGER, bpm REAL, duration REAL, upvotes INTEGER, downvotes INTEGER, score REAL, curated INTEGER,
-  v4 INTEGER, err TEXT, own INTEGER);
+  v4 INTEGER, err TEXT, own INTEGER, ss_ranked INTEGER);
 CREATE TABLE diffs (
   id INTEGER PRIMARY KEY, map_id INTEGER, pos INTEGER, characteristic TEXT, difficulty TEXT, filename TEXT, missing INTEGER,
   mods INTEGER, version TEXT, bpm_change INTEGER, notes INTEGER, bombs INTEGER, arcs INTEGER, chains INTEGER, njs REAL, nps REAL,
   bl_ranked INTEGER, stars REAL, star_approx INTEGER, pass REAL, tech REAL, acc REAL, ranked_time INTEGER,
-  err TEXT, xerr TEXT, stats TEXT);
+  err TEXT, xerr TEXT, stats TEXT, ss_ranked INTEGER);
 CREATE TABLE grams (diff_id INTEGER, hand INTEGER, data BLOB, PRIMARY KEY (diff_id, hand));
 CREATE TABLE patterns (
   id INTEGER PRIMARY KEY, kind TEXT, key TEXT, n INTEGER, cells INTEGER, move REAL, row REAL, diag REAL, width INTEGER,
@@ -54,7 +54,7 @@ CREATE INDEX occ_pat ON occurrences (pattern_id);
 CREATE INDEX once_diff ON once_occ (diff_id);
 CREATE INDEX diffs_map ON diffs (map_id);
 """
-KEEP_INFO = ('schema_version', 'extract_version', 'built_at', 'once_len', 'bl_list_at', 'approx_versions')
+KEEP_INFO = ('schema_version', 'extract_version', 'built_at', 'once_len', 'bl_list_at', 'approx_versions', 'ss_list_at', 'ss_excluded', 'ss_diffs')
 # 作るたびに元と比べる絞り込み（sources は ranked だけ＝配布用に入っている物）
 CHECK_FILTERS = [
     {'sources': ['ranked'], 'stars': [0, 8], 'years': [2020, 2026], 'diffs': ['Expert', 'ExpertPlus']},
@@ -71,9 +71,16 @@ def _chunks(xs, n=900):
         yield xs[i:i + n]
 
 
+def _ss(src):
+    """元のデータベースに ScoreSaber のランクの印（diffs.ss_ranked・2026-11-16）があるか"""
+    return DB._has_col(src, 'diffs', 'ss_ranked')
+
+
 def pick_maps(src):
-    """配布用に入れる譜面の id: BeatLeader のランクの難易度があり、ランクの絞り込み（sources=['ranked']）で選ばれ得る物（同じ版は並びの早い1つ）"""
-    rows = src.execute('SELECT d.map_id, d.bl_ranked, m.hash, m.ord, m.v4, m.err, m.bpm, m.own FROM diffs d JOIN maps m ON m.id = d.map_id '
+    """配布用に入れる譜面の id: BeatLeader か ScoreSaber（印があれば・2026-11-16 利用者「全部入れる」）のランクの難易度があり、ランクの
+    絞り込み（sources=['ranked']）で選ばれ得る物（同じ版は並びの早い1つ）"""
+    ssc = 'COALESCE(d.ss_ranked, 0)' if _ss(src) else '0'
+    rows = src.execute(f'SELECT d.map_id, d.bl_ranked OR {ssc}, m.hash, m.ord, m.v4, m.err, m.bpm, m.own FROM diffs d JOIN maps m ON m.id = d.map_id '
                        'WHERE d.characteristic = ?', ('Standard',)).fetchall()
     first = {}
     for r in sorted(rows, key=lambda r: r[3]):
@@ -98,26 +105,30 @@ def make(src_path, out_path, log=print):
     dst = sqlite3.connect(tmp)
     dst.executescript(TABLES)
     maps = pick_maps(src)
+    ss = _ss(src)
+    mss = 'ss_ranked' if ss else '0'
     for ch in _chunks(maps):
-        dst.executemany('INSERT INTO maps (id, place, ord, hash, ranked, on_beatsaver, mappers, year, bpm, v4, own) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-                        [(mid, 'ranked', ordv, f'm{mid}', ranked, onbs, '[]', year, bpm, 0, 0) for mid, ordv, ranked, onbs, year, bpm in src.execute(
-                            f'SELECT id, ord, ranked, on_beatsaver, year, bpm FROM maps WHERE id IN ({",".join("?" * len(ch))})', ch)])
+        dst.executemany('INSERT INTO maps (id, place, ord, hash, ranked, on_beatsaver, mappers, year, bpm, v4, own, ss_ranked) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+                        [(mid, 'ranked', ordv, f'm{mid}', ranked, onbs, '[]', year, bpm, 0, 0, ssr) for mid, ordv, ranked, onbs, year, bpm, ssr in src.execute(
+                            f'SELECT id, ord, ranked, on_beatsaver, year, bpm, {mss} FROM maps WHERE id IN ({",".join("?" * len(ch))})', ch)])
     # 難易度: 入れる譜面の Standard の全部（曲ごと除く決まり＝Expert／Expert+ の読めない所を見るため）。中身はランクの難易度だけ
+    # （BeatLeader か ScoreSaber＝ss_ranked。ScoreSaber の★は nlm-rating の近似＝star_approx 1）
     cols = ('id, map_id, pos, characteristic, difficulty, missing, mods, version, bpm_change, notes, bombs, arcs, chains, njs, nps, '
-            'bl_ranked, stars, star_approx, pass, tech, acc, ranked_time, err, stats')
+            'bl_ranked, stars, star_approx, pass, tech, acc, ranked_time, err, stats, ss_ranked')
+    scols = cols if ss else cols.replace(', ss_ranked', ', 0')
     ranked = []
     for ch in _chunks(maps):
-        rows = src.execute(f'SELECT {cols} FROM diffs WHERE characteristic = ? AND map_id IN ({",".join("?" * len(ch))})', ['Standard', *ch]).fetchall()
+        rows = src.execute(f'SELECT {scols} FROM diffs WHERE characteristic = ? AND map_id IN ({",".join("?" * len(ch))})', ['Standard', *ch]).fetchall()
         out = []
         for r in rows:
             r = list(r)
             r[22] = 'x' if r[22] else None          # 読めない所があるかだけ（中身の文は入れない）
-            if not r[15]:
+            if not (r[15] or r[24]):
                 r[23] = None                         # ランクでない難易度は数字も入れない（選ばれない）
             else:
                 ranked.append(r[0])
             out.append(r)
-        dst.executemany(f'INSERT INTO diffs ({cols}) VALUES ({",".join("?" * 24)})', out)
+        dst.executemany(f'INSERT INTO diffs ({cols}) VALUES ({",".join("?" * 25)})', out)
     ranked.sort()
     used = set()
     n_occ = n_once = 0

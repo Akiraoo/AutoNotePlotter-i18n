@@ -37,7 +37,7 @@ https://github.com/Oz-Co-two/nlm-oz-co2 ）のプロジェクトファイル（.
 
 ## 構成
 
-- 使わなくなった物と戻し方は **`docs/除いた物.md`**（2026-11-09・試作0〜4 の作り方・前のページと道具・研究の台本・「今の型」・タグ `before-cleanup-20261109`）。
+- 使わなくなった物と戻し方は **`docs/除いた物.md`**（2026-11-09・試作0〜4 の作り方・前のページと道具・研究の台本・「今の型」・2026-11-18 の緩急・タグ `before-cleanup-20261109`）。
 - `automap/nlmf.py` — .nlmf の読み書き（クリップのノーツを読む・難易度のノーツ系を消す・一番上のノーツのレーンに入れる（空でなければ1本足す）・テンポ）。
 - `automap/audio.py` — 分けた音から打点の候補（ドラムの帯ごとの立ち上がり・歌の音符の表＝YIN の高さ＋立ち上がり・ベースの立ち上がり）。秒→拍・目盛りへの寄せ。
   `scipy.signal` は使う関数の中で読む（作り直しは控えの打点を読み通らない＝読み込みの 0.7 秒・重い部品を頭で読まない決まり）。
@@ -136,18 +136,31 @@ https://github.com/Oz-Co-two/nlm-oz-co2 ）のプロジェクトファイル（.
   手が 2 振りずつ交代する形に（`Event.want`）。半分は左右反転（`Event.hoflex`＝始まりと先の手は流れの計算が候補ごとに道をさかのぼって決める・
   両手の振りの向きがそろう所から始めないと反転を置けない）。前の譜面に寄せる作り直しでは、前の同じ手の続きと反転を残す（`carry`）。
   受け渡しの無い打点の答えは前と 1 ビットも変わらない（`flow.generate` の want・flex は印のある打点だけ）。
-- `automap/relief.py` — 緩急（試し・compose `--relief`・既定は切・docs/方針.md 6.26）: まとまりごとに「息つぎ」（易しい短い往復を続ける・ノーツは消さない＝意思入れの
-  「休み」とは別）を決める。役は人の譜面の向き（歌なし・盛り上がりが低い・密度が高いほど易しい）で小節の約 1/3・同じ記号は同じ役・人の指示の区間と★は対象外。
-  息つぎの打点は `flow.Event.relief`＝手から見た列・マスの目標を外して型に 2 倍沿う（マスの目標が 2〜3 マスの往復を崩すので、切り替えを減らすだけではくり返しが増えなかった）。
 - `automap/intent.py` — 意思入れ（docs/意思入れ.md 10 節）: 利用者がページで作った `<曲>.intent.json` の区間の指示・量のラインで、自動の打点を
   選び直す・足す・両手にする・消す（全体の量のラインだけは compose が自動のくり返しの後に `apply_line` で効かせる＝くり返しの回は同じ位置で足し抜き・
   前は続けて左右反転と自動の同じ振りが写し直して減らした分が戻った・docs/方針.md 6.33）。振りの速さの上限・同じ振り・置き方の6つ（`mods`→`flow._mods_cost`）・型の変わり方（`variety`→
-  `__main__._bar_theme`）は打点の印で流れの計算へ。自動の休みも効く。まだ効かないのは「そのまま残す」だけ（報告に出す）。
+  `__main__._bar_theme`）は打点の印で流れの計算へ。自動の休みも効く。「そのまま残す」も効く（2026-10-26 から・区間の作ったクリップを「固定」と同じに残す＝intent.NOT_YET は空）。
   「案 k」（`set.variant`・アプリの別の案の「これにする」が付ける）＝区間の小節のテーマを案 k に（打点は変えない・`variant_spec`）。
   「珍しい型まで」（`rare`）・「決め」（`kime`）は `intent.theme_ranges`／`kime_ranges` → `__main__._apply_variants`（小節ごと・案と別々）／
   `kime.choose(want, avoid)`。同じ振りの形の型も、形の設定（`intent.form_specs`）の案 k・珍しい型まで・★の帯で選び直す（`__main__._form_pick`・
   B に設定が無ければ A の型の左右入れ替え）。形の設定を変えたらグループの全部の回を小節まで自由に（狭めると手本の写しが崩れた）。
   ★の帯（`band`）も同じ道（`library_use.export_band`・帯の段は `rating_scale.BANDS`＝画面は `/api/library/bands` から）。
+- `automap/lottery.py` — くじで型を選ぶ（2026-11-16・**2026-11-17 にアプリはくじへ一本化**＝利用者「前の選び方をやめる」・docs/ライブラリ仕様.md 6.13）:
+  種は元の音源の中身・くじは場所ごと（1 本の乱数の列にしない）・盛り上がりの段階で使える珍しさの段・当たり（曲に合う上位）と外れ（`--wild`・主テーマは
+  引かない）。決めは `kime._pick_lot`。型のデータベースの珍しさの段は `library_db.RARITY`（型ごとの rarity）。compose の既定は今も `--pick fit`
+  （前の選び方＝合い方の点・比べとテストのため残す）＝**アプリは `app/library.pick_extra` で必ず `--pick lottery`**（設定に `type_pick: "fit"` と手で
+  書いた時だけ前の選び方・画面には出さない）・外れは設定の `type_wild`（既定 0.1・ライブラリの窓は外れの割合だけ）。使える段は曲のライブラリの設定の
+  段（`library_use.level_of`）。**くじが届く所**: 基準の作り直し・別の案・取り込みの最初の譜面（importer）・**派生（展開＝expand.py も pick_extra を
+  足す）**。区間・形・別の案の「ごく珍しい型まで」は `lottery.pick(flat=True)`（盛り上がりで段を下げずにどの所もごく珍しいまで・既定と別の順で引く
+  ＝step に 'rare'）・「★の帯」はその帯の型からくじ。**派生の決めはくじの時だけ入れる**（2026-11-17 案 A・前は入れず、基準の決めが派生に同じ置き方で
+  残ったのは 15〜38%・派生の報告に決めの表）。窓の「テーマに使える型」と作り直しを止める判定（`library_use.export(pick='lottery')`・MIN_THEMES）は
+  くじの候補（選んだ段までの 2 曲以上の型＝`lottery.level_counts`）で数える。前の選び方の 5 段は「やや珍しい・珍しい」だけ下限が決め打ち
+  （theme.RARITY_MIN）で段の順に増えないことがある＝前の選び方では使わない。
+  **型が足りない時は作る前に了承を取る**（2026-11-17 利用者「警告を出して了承を取った上で動かす」）: `app/library._judge`（/api/library/count の
+  `warns`・`block`・`ack`）＝使える型が 8 未満は作れない・選んだ段（やや珍しい・珍しい）に型が無い・静かな所の型がくじの箱（BOX）より少ない・
+  60 未満。画面は `library.ensureOk`（作り直す・区間だけ・別の案・展開の行ごと・取り込みの基本設定）→ 窓「このまま作る／ライブラリの設定を見直す／
+  やめる」。了承は曲と scope（展開の派生の名前）と ack（数えた絞り込みの指紋）ごとに画面の覚え `automap-liback`＝同じ設定の間は聞かない。
+  作る入口を足したら ensureOk を通す。確かめは作業ファイルの型の範囲を狭くした写しで `#asktest`（窓の document.title は `lwtest` の時）。
 - `automap/stats.py` — 打ち方の数字（段・列・向き・角度・交互・NLM の振りの警告と同じ決まり…）。人の譜面と作った譜面の比べに使う。
   両手の広がり（`wide`・`in3`・`hcol`・`sps`＝`spread`。振りは 1/8 拍でまとめる＝型のライブラリの swings と同じ）は `tools/library_spread.py`
   （ランク譜面の難易度・★・密度ごとの表と、作った譜面がランク譜面の上から何%か）と同じ物差し。
@@ -162,6 +175,9 @@ https://github.com/Oz-Co-two/nlm-oz-co2 ）のプロジェクトファイル（.
   （1 コマンド・`run/report.md`）。**配布物でだけ違う所（設定・作業の場所・同梱物・部品・更新）を直したら、テストに加えて `dev` か `release` で確かめる**。
   `release` は窓のアプリ（起動用の exe → WebView2）も起こし、CDP でつないで左下の欄のリプレイを確かめる（`window_replay`・書き出したデモ曲の合成リプレイ・#rstest=real・本物のマウスの ▶ で WebAudio が running・2026-11-15・画面に窓が出る・`--no-window-replay` で飛ばす）。
   同梱物・開発の場所を読む所を足す時は `config.app_root()`／`distributed()` を通す（`ROOT` で直に読むとふりをすり抜ける）。
+  **公開の前は `tools/dist/upgrade_check.py --from <前に公開した版の zip>` も**（2026-11-21・release の更新の段は同じ中身の次の番号への更新だけ＝
+  前の版の更新の仕組みと前の版で作った作業ファイル・履歴・展開の設定を今の版が読めるかはこれで見る・tools/dist/README.md）。
+  作業ファイル・設定・履歴の形を変えたら、これで前の版のデータから続けられるかを見る。
 - `app/setup.py`＋`static/js/setup.js` — 準備と設定（初回の設定画面・起動のたびに作業の場所・音を分ける部品・型のライブラリが揃って
   いるかを確かめ、足りなければ窓＝続きから入れ直す・docs/アプリ仕様.md 21 節）。取り込みの音源分離の Python は `setup.sep_runner`
   （入れたパック＝tools/sep_install.py・開発の PC は .venv-sep）。確かめは `#sutest`（=first・=resume・=running・=ok・=dev）。
@@ -176,6 +192,10 @@ https://github.com/Oz-Co-two/nlm-oz-co2 ）のプロジェクトファイル（.
   中身は `automap/bs_export.py`（NLM の書き出しの写し。写しと違うのは Info.dat の ANP の印＝`_customData._editors` の `Auto Note Plotter`
   だけ・型のライブラリが自分の書き出しを見分ける・NLM の書き出しとの答え合わせは印なし＝`build(mark=False)`）・曲の音量を自動でそろえる測り方は `automap/loudness.py`（NLM の loudness.js の写し）・プレイリストは `automap/playlist.py`（.bplist・customData.anpFolder で書き出し直しを
   置き換える）。確かめは `#bxtest`（=ok・=missing・=unsupported・=done）。
+  **難易度の .dat は .nlmf に保存した土台（base）が元＝必須の項目は書き出しの時に足す**（2026-11-15・NLM d8e2349 の写し・`with_light_translation`）:
+  v3.2.0 の `lightTranslationEventBoxGroups` が前の NLM の雛形（EMPTY_V3・`new_project._empty_diff`）に無く、BeatSaver が「Must be present」で
+  受け付けなかった（ゲームは読める）。雛形を直すだけでは今ある .nlmf は欠けたまま。BeatSaver は上げた Info.dat を書き直す（`151`→`151.0`）＝
+  上げた zip と BeatSaver の版の hash はずれる。
   書き出しの後始末が書き出した譜面を hash ごとに控える（`replays.keep_export`→`<out>/.export/maps/<hash>/`・音は `<out>/.export/eggs/<sha1>.egg`
   ＝下のリプレイが遊んだ時の譜面で開くため）。
 - `app/replays.py`＋`static/js/replays.js` — 遊んだリプレイ（BeatLeader の .bsor）を **BL のリプレイアプリそのもの**（`app/static/blreplay/`＝
@@ -199,7 +219,7 @@ https://github.com/Oz-Co-two/nlm-oz-co2 ）のプロジェクトファイル（.
   リプレイ（`player.setLink`・`follow`＝アプリの音は鳴らさない・▶・seek はリプレイへ送る）＝**再生中かを見る所は `P.playing` でなく
   `player.busyPlaying()`**（つないだリプレイの再生中も入る）。リプレイの秒＝アプリの時刻＋無音追加。確かめは `#rstest`（=fake・=real）。
 - `app/update.py`＋`static/js/update.js` — アプリの更新（NLM の app_update.py と同じ流れ・差し替えは起動用 exe の `--apply-update`）。
-  版は `automap/version.py` の VERSION だけ。update.json・zip の名前と形・差し替えの引数は版をまたぐ約束（tools/dist/README.md）＝変えない。
+  版は `automap/version.py` の VERSION だけ。**公開したらすぐ次の番号に上げ、利用者に関係する直しをしたらその時に CHANGES の頭へ 1 行足す**（2026-11-15 に v1.0.0 を公開して v1.0.1 にした・空のまま公開しようとすると tools/dist/make_public.py が止まる）。update.json・zip の名前と形・差し替えの引数は版をまたぐ約束（tools/dist/README.md）＝変えない。
   確かめは `#uptest`。`app/relocate.py` — 作業フォルダの引っ越し（準備の窓・.nlmf の中の場所も書き換える）。
   急ぎの印・使ってはいけない版は `automap/version.py` の URGENT・NG（足したら消さない）→ update.json の urgent・ng（どの版も読み設定の `update_ng` に控える・強い知らせ・差し替えは `build_embed.py --refresh-manifest`）。
 - `automap/__main__.py` — コマンド（`compose --form --style`＝試作5（`--intent` で意思入れ）だけ。試作0 の `regen`・打点の確かめの `rhythm`・
@@ -217,7 +237,8 @@ https://github.com/Oz-Co-two/nlm-oz-co2 ）のプロジェクトファイル（.
   （2026-11-09・結果は docs/方針.md・戻し方は docs/除いた物.md）。
 - `tools/library_build/` — 型のライブラリ（docs/ライブラリ仕様.md 6 節）: `fetch.py`＝BeatLeader のランク譜面の一覧・BeatSaver の情報と
   zip（展開してそのまま）・手元の譜面の登録（写さない）・★の近似（nlm-rating）を生データの置き場へ（1 秒あける・同じ物は二度取らない・
-  止めても続きから）。`build_db.py`＝生データから SQLite（型の決め方は `library_themes.py`・`library_stats.py` の関数をそのまま呼ぶ）。
+  止めても続きから）。ScoreSaber だけのランク譜面も `sslist`・`maps --source ss` で取って置く（2026-11-16・使うかは BL の基準の判定の後・
+  docs/ライブラリ仕様.md 6.13・データベースのランクの印は BL の一覧で決める＝取って置くだけでは今の答えは変わらない）。`build_db.py`＝生データから SQLite（型の決め方は `library_themes.py`・`library_stats.py` の関数をそのまま呼ぶ）。
   `make_dist.py`＝配布用のライブラリ（`library-dist.sqlite`・docs/ライブラリ仕様.md 6.10）: ランクの譜面だけ・譜面に戻せる物（`swings`・型の
   出た場所）と曲名・作者・hash を入れない。表の形は同じで `library_db` がそのまま読み、区間の点検は `grams` の表（3・4 振りの並びを 32 拍ごとに
   順番を捨てた物）から同じ数を出す。作るたびに元と同じ答えかを確かめる。元の表・型の決め方・区間の点検の数え方を変えたら作り直す。
@@ -271,7 +292,7 @@ https://github.com/Oz-Co-two/nlm-oz-co2 ）のプロジェクトファイル（.
   新しいプロジェクトと同じく空）。アプリがノーツを書いた基準（作り直し・展開）は、まだ誰も決めていなければ付ける（`mark_default`・NLM で外した 0 は
   触らない）・派生は作った時に付ける・置き直し（`move`）は決めていない印を決めていないまま移す（前は「外す」と書いた）。
 - `automap/derive.py` — 難易度の展開の作る側（compose `--derive-from <基準> --ratio <割合>`・docs/アプリ仕様.md 17 節）。基準の今のノーツから、
-  下は弱い打点から間引き（入れ子）・上は候補から足し、置き方は基準に寄せる（重み 0.5）。既定は `default_plan`（割合は1段ごとに ±10% の足し算＝`diffs.STEP_PCT`・config の `expand_step_pct`・★の帯を段の数だけずらす）。
+  下は弱い打点から間引き（入れ子）・上は候補から足し、置き方は基準に寄せる（重み 0.5）。既定は `default_plan`（割合は1段ごとに ±10% の足し算＝`diffs.STEP_PCT`・config の `expand_step_pct`・★の帯を段の数だけずらす・型の数はくじの候補を曲の時期に置き換えてから数える＝`app/expand._plan_auto` の view・易しい難易度は★の上を戻すより先に易しい譜面の型を足す・2026-11-18 案 3）。
   展開は派生ごとに写しで同時に作り、その難易度の中身・書き出す印・njsCfg の項目だけ本物へ入れ替える（`app/expand.py`・17 節）。間の派生は待たずに
   `--derive-with` で入れ子の相手の打点を見込む。
   **同じ音楽の区間（自動の同じ振り）は派生でもそろえる**（2026-11-11 利用者・docs/アプリ仕様.md 25 節）: 組は基準の報告の行（`--base-report`＝展開は
@@ -365,7 +386,7 @@ https://github.com/Oz-Co-two/nlm-oz-co2 ）のプロジェクトファイル（.
   `AUTOMAP_TOKEN` で決めるか、起動した時に出る URL・`<LOCALAPPDATA>/AutoNotePlotter/session/<番号>.key` から。無いと確かめの入口は消える）・
   別の案と履歴の画面は `#vtest=hist|view|candN|chooseN|edit|unvar|addvar`（`&song=曲名` でその曲を開いてから）・ライブラリの窓は
   `#libtest&song=曲名`（`&undo`）・区間の点検は `#ctest`（`#ctest=秒`・重ねた時の数字は `--dump-dom` の `#ctestOut`）・決めの印は
-  `#ktest[=n|click]&song=曲名`（`#ktestOut`）・別の案の「珍しい型まで」は `#vtest=rare`。取り込みの基本設定は `#iwtest`（=wait・=ok）・見る難易度は `#dtest=Expert`（派生を見ている間のロックの画面も）・展開の窓は `#xtest&song=曲名`（`&view=Normal&make=…&freq=…&hard=…&dry`→`#xtestOut`）・繰り返しの候補は `#hktest`（=adopt）。窓のアプリは `desktop.py --selftest`（13 節）・未反映の知らせは `#ptest`（=fold・=nofile・=lib）・作り直しの間の窓は `#gtest`（=noest）・切る音の表が今の曲の物か（曲を切り替えた後も）は `#cktest`（`#cktestOut`）・3D の見え方は `#pvcam=秒`（`&h=高さ&z=大きさ&d=距離&cam=視点`・`#pvcamOut`）・カバー画像の貼り付けは `#pastetest`（`#pastetestOut`）・作り直す時に聞く窓（変えた所だけ／全部）は `#asktest`（=fresh）。
+  `#ktest[=n|click]&song=曲名`（`#ktestOut`）・別の案の「珍しい型まで」は `#vtest=rare`。取り込みの基本設定は `#iwtest`（=wait・=ok）・見る難易度は `#dtest=Expert`（派生を見ている間のロックの画面も）・展開の窓は `#xtest&song=曲名`（`&view=Normal&make=…&freq=…&hard=…&dry`→`#xtestOut`）・繰り返しの候補は `#hktest`（=adopt）。窓のアプリは `desktop.py --selftest`（13 節）・未反映の知らせは `#ptest`（=fold・=nofile・=lib）・作り直しの間の窓は `#gtest`（=noest）・切る音の表が今の曲の物か（曲を切り替えた後も）は `#cktest`（`#cktestOut`）・3D の見え方は `#pvcam=秒`（`&h=高さ&z=大きさ&d=距離&cam=視点`・`#pvcamOut`）・カバー画像の貼り付けは `#pastetest`（`#pastetestOut`）・作り直す時に聞く窓（変えた所だけ／全部）は `#asktest`（=fresh・=lib＝曲の全体の設定を変えた時の注意）。
 
 ## .nlmf の形（NLM の保存形式 version 2・NLM の editor-app.js の `_ENC`・`encArr`・`encSec`・`encDiff`・`flatFromSections`・`laneShiftAll` で確かめた）
 

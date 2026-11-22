@@ -8,7 +8,7 @@ import {S, $, fmt, timeOf, api, on, emit} from './store.js';
 import * as player from './player.js';
 import {showRange} from './timeline.js';
 
-const PD = {d: null, folded: false, busy: false, file: null, seq: 0, timer: 0, test: false};
+const PD = {d: null, folded: false, busy: false, file: null, seq: 0, timer: 0, test: false, whole: null};
 let A = null;   // main.js から渡された口（generate を使う）
 
 export function init(app) {
@@ -35,6 +35,20 @@ async function fetchNow() {
   S.pendLine = d && d.state !== 'nofile' && d.state !== 'unknown' ? (d.line_was || null) : null; emit('pending');
 }
 const open = d => d.state === 'some' || d.state === 'nofile';
+// 次の作り直しで「変えた所だけ」を選んでも前の譜面に寄せない（曲の全部が変わる）訳（作り直す時に聞く窓・main.js の askGenerate）。
+// サーバーの決まり（versions.compose_extra）と同じ: 前の版が分からない（履歴が無い等）・曲の全体の設定（ライブラリ等）を変えた。
+// 寄せる時・聞けなかった時は ''。聞く窓を開いた時に聞き直す（保存のたびに覚えた PD.d は少し古いことがある）。#asktest=lib は作り物の訳
+export async function wholeWhy() {
+  if (PD.whole != null) return PD.whole;
+  if (!S.file) return '';
+  let d = null;
+  try { d = await api('GET', '/api/versions/pending?file=' + encodeURIComponent(S.file)); } catch (e) { return ''; }
+  if (!d) return '';
+  if (d.state === 'unknown') return d.why || '前の版が分からない';
+  if ((d.settings || []).length) return `曲の全体の設定（${d.settings.join('・')}）を変えた`;
+  return '';
+}
+export function wholeTest(why) { PD.whole = why; }
 const span = s => `${fmt(timeOf(s[0]))}〜${fmt(timeOf(s[1]))}`;
 
 function render() {

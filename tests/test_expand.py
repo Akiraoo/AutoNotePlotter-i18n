@@ -256,7 +256,10 @@ def test_expand_job_makes_derived(app):
     cs = {c['diff']: c for c in calls}
     assert sorted(cs) == ['Expert', 'Hard'] and abs(cs['Expert']['t'] - cs['Hard']['t']) < 1.0   # 同時に始める
     # 写しの基準（Expert+）は NLM で決めた 18（auto の印が無い）＝派生の NJS はその値から（app/njsbase.py・最後に決めた方が勝つ）
-    assert cs['Expert']['extra'][:4] == ['--derive-from', 'ExpertPlus', '--ratio', '0.78'] and cs['Expert']['extra'][6:8] == ['--njs-base', '18']
+    ex = cs['Expert']['extra']
+    assert ex[:4] == ['--derive-from', 'ExpertPlus', '--ratio', '0.78'] and ex[ex.index('--njs-base'):ex.index('--njs-base') + 2] == ['--njs-base', '18']
+    # 派生も基準と同じくじ（2026-11-17・くじに一本化＝設定に type_pick が無ければくじ・段は行の型の範囲から）
+    assert ex[6:8] == ['--pick', 'lottery'] and ex[ex.index('--rarity') + 1] == X.LU.level_of(X.LU.DEFAULT_V1)
     # 行の型の範囲が無い派生は曲の設定（この曲は設定が無い＝新しい曲の既定・前は --library 無し＝今の型）
     # 設定の無い曲（前からある曲）は前の決め方の自動（DEFAULT_V1・2026-11-15＝今の曲の年の組を変えない）
     assert cs['Expert']['extra'][4] == '--library' and json.loads(cs['Expert']['extra'][5]) == X.LU.DEFAULT_V1
@@ -542,7 +545,7 @@ def test_plans_memo_and_step(app, monkeypatch):
     server, X, p, _ = app
     from automap import derive
     n = []
-    monkeypatch.setattr(derive, 'default_plan', lambda b, t, lib, step=None: (n.append(t), {
+    monkeypatch.setattr(derive, 'default_plan', lambda b, t, lib, step=None, **kw: (n.append(t), {
         'ratio': diffs.ratio(b, t, step), 'library': None, 'note': 'x', 'lib_note': '型 x'})[1])
     r = X.plans({'file': p.name, 'base': 'Expert', 'targets': ['ExpertPlus', 'Hard', 'Expert']})
     assert set(r['plans']) == {'ExpertPlus', 'Hard'} and r['plans']['Hard']['short'] == X.LU.label(None, True) and r['step_pct'] == 10

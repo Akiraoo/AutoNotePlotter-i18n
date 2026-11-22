@@ -177,7 +177,7 @@ function lane(g, X, y, h, t0) {
     g.fillStyle = (s.reset + s.warn) ? '#ffd0d8' : css('--text'); g.fillText(t, x0 + 5, y + h / 2 + 1); g.restore();
   });
   if (C.busy || C.stale || lib.state !== 'ok') {   // 数え直している・作り直している・ライブラリが無い＝右の端に書く
-    const msg = C.stale ? '作り直している…' : C.busy ? '数え直している…' : lib.state === 'building' ? 'ライブラリの並びを数えている…' : 'データベースが無い（人の譜面との近さは出せない）';
+    const msg = C.stale ? '作り直している…' : C.busy ? '数え直している…' : lib.state === 'building' ? 'ライブラリの並びを数えている…' : 'データベースを使えない（人の譜面との近さは出せない）';
     g.font = F(10); const w = g.measureText(msg).width + 10, xr = g.canvas.clientWidth - 28 * UI.s - w;
     g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(xr, y + 2, w, h - 4); g.fillStyle = lib.state === 'unavailable' ? '#ffb347' : css('--textdim'); g.fillText(msg, xr + 5, y + h / 2 + 1);
   }

@@ -806,6 +806,25 @@ def _g(o, k):
     return o.get(k, UNDEF)
 
 
+def with_light_translation(d):
+    """v3.2.0 の難易度のファイルで必須の lightTranslationEventBoxGroups を、lightRotationEventBoxGroups の直後に入れた物（NLM の
+    withLightTranslation の写し・2026-11-15 の NLM d8e2349）。あれば中身はそのまま・配列でなければ空の配列・lightRotationEventBoxGroups が
+    無ければ末尾。前の NLM の雛形（EMPTY_V3）に無く、BeatSaver が「Must be present」で受け付けなかった（ゲームは読める）。書き出しは .nlmf に
+    保存した土台（base）を使うので、雛形を直す前に作った難易度の分はここで足す"""
+    tr = d.get('lightTranslationEventBoxGroups')
+    tr = tr if isinstance(tr, list) else []
+    o = {}
+    for k in _keys(d):   # JS の for…in と同じ順
+        if k == 'lightTranslationEventBoxGroups':
+            continue
+        o[k] = d[k]
+        if k == 'lightRotationEventBoxGroups':
+            o['lightTranslationEventBoxGroups'] = tr
+    if 'lightTranslationEventBoxGroups' not in o:
+        o['lightTranslationEventBoxGroups'] = tr
+    return o
+
+
 def diff_json(st, tempo):
     """難易度の中身（open_diffs の 1 つ・切った後のフラット）→ 難易度の .dat の中身"""
     if not isinstance(st.get('base'), dict):
@@ -851,6 +870,8 @@ def diff_json(st, tempo):
         d['bpmEvents'] = [{'b': p['beat'], 'm': p['bpm']} for p in tempo.parts]
         d['version'] = _or(d.get('version', UNDEF), '3.2.0')
         d.pop('_version', None)
+        if isinstance(d['version'], str) and d['version'] == '3.2.0':   # 3.2.0 で必須の項目（古い .nlmf の土台に無い・NLM d8e2349）
+            return with_light_translation(d)
     else:
         R2 = lambda o: _rf(o.get('raw'), False)
         ns = [{**(R2(n) or {}), '_time': _g(n, 'beat'), '_lineIndex': _g(n, 'x'), '_lineLayer': _g(n, 'y'), '_type': _g(n, 'c'),
@@ -1066,7 +1087,7 @@ def plan_proj(proj):
         warnings.append('書き出す印が付いているが中身の無い難易度は書き出さない: ' + '・'.join(marked_empty))
     extra = [D.TEXT[dn] for dn in ne if dn not in chosen]
     if extra:
-        warnings.append('書き出す印の無い難易度にもノーツがある（ここでは書き出さない・NLM で書き出すと入る）: ' + '・'.join(extra))
+        warnings.append('書き出す印の無い難易度にもノーツがある（初めはチェックを外してある・下の「書き出す難易度」でチェックすると書き出す）: ' + '・'.join(extra))
     g_marks = {k: v for k, v in ((((proj.get('graph') or {}).get('out')) or {}).get('diffs') or {}).items() if js_truthy(v)}
     if set(g_marks) != {k for k, v in ctx.marks.items() if js_truthy(v)}:
         warnings.append('書き出す印が 2 か所で違う（NLM は設定のノードの印を使う・こちらも同じ）')

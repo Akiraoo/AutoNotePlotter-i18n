@@ -177,10 +177,12 @@ def _node_id(seq, rnd=random):
 
 
 def _empty_diff(name):
-    """空の難易度（NLM の EMPTY_V3・encDiff の形）"""
+    """空の難易度（NLM の EMPTY_V3・encDiff の形）。lightTranslationEventBoxGroups は NLM d8e2349（2026-11-15）から＝v3.2.0 で必須
+    （無いと BeatSaver が受け付けない）。それより前の NLM で作ったプロジェクトの土台には無い"""
     base = {'version': '3.2.0', 'bpmEvents': [], 'rotationEvents': [], 'colorNotes': [], 'bombNotes': [], 'obstacles': [], 'sliders': [],
             'burstSliders': [], 'waypoints': [], 'basicBeatmapEvents': [], 'colorBoostBeatmapEvents': [], 'lightColorEventBoxGroups': [],
-            'lightRotationEventBoxGroups': [], 'basicEventTypesWithKeywords': {'d': []}, 'useNormalEventsAsCompatibleEvents': True}
+            'lightRotationEventBoxGroups': [], 'lightTranslationEventBoxGroups': [], 'basicEventTypesWithKeywords': {'d': []},
+            'useNormalEventsAsCompatibleEvents': True}
     return {'name': name, 'v3': True, 'base': base, 'notes': [], 'bombs': [], 'walls': [], 'arcs': [], 'chains': [], 'lightEvents': [], 'sections': []}
 
 

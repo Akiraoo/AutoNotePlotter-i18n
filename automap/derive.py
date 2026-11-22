@@ -8,19 +8,30 @@ compose --derive-from（__main__._derive）と、アプリの展開の窓（既�
 """
 import bisect
 import copy
+import json
 import math
 
 from . import amount, diffs, library_use, repeat, rhythm, stats
 
-# 派生の型の範囲の既定を決める時の型の数（library_use.counts の themes＝テーマに使える型）
-LOW_DIFF_ENOUGH = 30   # 易しい難易度（Hard 以下）の譜面だけでこれだけ型があれば、絞り込みの難易度に足す（少なければ Expert／Expert+ のまま）
+# 派生の型の範囲の既定を決める時の型の数（くじ＝選んだ段までのくじの候補・前の選び方＝library_use.counts の themes）
+LOW_DIFF_ENOUGH = 30   # 前の選び方: 易しい難易度（Hard 以下）の譜面だけでこれだけ型があれば、絞り込みの難易度に足す（少なければ Expert／Expert+ のまま）
 PLAN_MIN = 40          # 既定の型の範囲でこれより少なければ、★の帯の上を1段ずつ戻す（型が足りずに止まったり単調になったりしないように）
 LOW_DIFFS = ('Easy', 'Normal', 'Hard')
 
 
 def _counts(f):
+    """前の選び方の型の数（theme.load_themes＝合い方の点で選ぶ時の束）"""
     try:
         return library_use.counts(f)['themes']
+    except library_use.ERRORS:
+        return None
+
+
+def _lot_counts(f):
+    """くじの候補の数（選んだ段までの 2 曲以上の型＝lottery.level_counts・アプリの窓の「テーマに使える型」と同じ）"""
+    try:
+        c = library_use.counts(f)
+        return c['lot_levels'][library_use.library_db.RARITY.index(c['level'])]
     except library_use.ERRORS:
         return None
 
@@ -32,14 +43,19 @@ def ratio_note(base, target, step_pct=None):
     return f'量 {diffs.ratio(base, target, s):g} 倍（1段 {s:g}%' + (f'・{abs(n)}段{"下" if n < 0 else "上"}' if n else '') + '）'
 
 
-def default_plan(base, target, library, step_pct=None):
+def default_plan(base, target, library, step_pct=None, pick='fit', view=None):
     """基準の難易度 base から派生の難易度 target を作る時の既定 → {'ratio': 量の割合, 'library': 型の範囲, 'note': 決め方,
     'lib_note': note のうち型の範囲の決め方（量の刻みを変えても同じ＝アプリが覚えて使い回す）}。
     library＝曲の作業ファイルの library（None＝新しい曲の既定 library_use.DEFAULT）。step_pct＝量の刻み（%・None＝diffs.STEP_PCT）。
+    pick＝型の選び方（'lottery'＝くじ・アプリの既定／'fit'＝前の選び方）。view＝数える前に絞り込みを置き換える関数（アプリが時期の自動を
+    この曲の年に置き換える＝compose が使う年で数える・None＝そのまま）。
     - ratio＝diffs.ratio（1段下ごとに −step_pct%・上は +step_pct%・足し算・diffs.RATIO_RANGE の端まで）。
-    - library＝曲の絞り込みの★の帯を段の数だけずらした物（区間の★の帯と同じ）。
-      Hard 以下は、その難易度（と Expert までの間の難易度）の譜面の型が LOW_DIFF_ENOUGH 以上あれば絞り込みの難易度に足す。
-      型が PLAN_MIN より少なければ★の帯の上を戻す。データベースが使えない PC は曲の設定のまま（作り直しは止まる）。"""
+    - library＝曲の絞り込みの★の帯を段の数だけずらした物（区間の★の帯と同じ）。データベースが使えない PC は曲の設定のまま（作り直しは止まる）。
+    - くじ（2026-11-18 利用者 案 3）: 型の数はくじの候補（_lot_counts＝派生が実際に引く束）。Hard 以下は、その難易度（と Expert までの
+      間の難易度）の譜面を絞り込みに足して候補が増えるなら足す（★の上を戻して難しい譜面の型を借りるより先に、易しい譜面の型を使う）。
+      それでも PLAN_MIN より少なければ★の帯の上を戻す。前は前の選び方の数で決めていて、窓の数が実際と違い（ストロボの Easy は 41 と
+      出て実際 35）、易しい譜面の型が 30 未満だと足さずに★〜10 の型まで戻していた（SOUL LOVE の Normal）。
+    - 前の選び方: Hard 以下は、その難易度の譜面の型が LOW_DIFF_ENOUGH 以上あれば足す。型が PLAN_MIN より少なければ★の帯の上を戻す。"""
     base, target = diffs.name_of(base), diffs.name_of(target)
     n = diffs.steps(base, target)
     r = diffs.ratio(base, target, step_pct)
@@ -56,7 +72,27 @@ def default_plan(base, target, library, step_pct=None):
     note = [f'型は{src}の{library_use.stars_text(song.get("stars"))}を{abs(n)}段'
             f'{"やさしく" if n < 0 else "難しく"}＝{library_use.stars_text(f["stars"])}']
     low = [d for d in LOW_DIFFS if diffs.ORDER.index(d) >= diffs.ORDER.index(target)]
-    if low and target in LOW_DIFFS:
+    memo = {}
+
+    def lot(g):   # くじの候補の数（同じ絞り込みは 1 回だけ数える）
+        key = json.dumps(g, sort_keys=True, ensure_ascii=False)
+        if key not in memo:
+            memo[key] = _lot_counts(view(dict(g)) if view else g)
+        return memo[key]
+    count = lot if pick == 'lottery' else _counts
+    if pick == 'lottery':
+        k = lot(f)
+        if low and target in LOW_DIFFS:
+            lt = '／'.join(diffs.TEXT[d] for d in low)
+            g = dict(f, diffs=sorted(set(f.get('diffs') or library_use.DEFAULT['diffs']) | set(low), key=diffs.ORDER.index))
+            kg = lot(g)
+            if k is not None and kg is not None and kg > k:
+                note.append(f'{lt} の譜面の型も使う（テーマに使える型 {k} → {kg}）')
+                f, k = g, kg
+            elif kg is not None:
+                note.append(f'{lt} の譜面を足しても型が増えないので難易度は'
+                            f'{"／".join(diffs.TEXT[d] for d in f.get("diffs") or library_use.DEFAULT["diffs"])}のまま')
+    elif low and target in LOW_DIFFS:
         k = _counts(dict(f, diffs=low))
         if k is not None and k >= LOW_DIFF_ENOUGH:
             f['diffs'] = sorted(set(f.get('diffs') or library_use.DEFAULT['diffs']) | set(low), key=diffs.ORDER.index)
@@ -64,14 +100,14 @@ def default_plan(base, target, library, step_pct=None):
         else:
             note.append(f'{"／".join(diffs.TEXT[d] for d in low)} の譜面の型が少ない（{k}）ので難易度は'
                         f'{"／".join(diffs.TEXT[d] for d in f.get("diffs") or library_use.DEFAULT["diffs"])}のまま')
-    k = _counts(f)
+    k = count(f)
     hi0 = song.get('stars') or [0, 99]
     while k is not None and k < PLAN_MIN and f['stars'][1] < hi0[1]:
         up = [x for x in library_use.BAND_STEPS if x > f['stars'][1]]
         if not up:
             break
         f['stars'] = [f['stars'][0], min(up[0], hi0[1])]
-        k = _counts(f)
+        k = count(f)
         note.append(f'型が少ないので★の上を {library_use.stars_text(f["stars"])} まで戻す')
     if k is None:
         return out(song, '型の数を数えられないので型は曲の設定のまま')

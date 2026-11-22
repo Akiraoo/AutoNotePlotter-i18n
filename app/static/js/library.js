@@ -5,7 +5,7 @@
 // （サーバーが作業ファイルを読む時に読み替える＝automap/library_setting.py）。
 // 同じ窓の下に「量の目安」（作業ファイルの amount・自動／★の帯の中央値／1秒のノーツを直接）。今の譜面の1秒のノーツと帯の中央値を並べる。
 // 絞り込みの欄（窓の上半分）は filterPanel で作る＝取り込みの基本設定の窓（importer.js）にも同じ物を置く。
-import {$, api, S, on, commit, saveWork, undo} from './store.js';
+import {$, api, S, on, commit, saveWork, undo, lsGet, lsSet} from './store.js';
 
 let A = null;          // main.js から渡された口
 let INFO = null;       // GET /api/library（データベースが使えるか・既定・年の範囲・★の帯）
@@ -30,16 +30,35 @@ const yearsOf = f => f.year_set ? [...f.year_set] : Array.isArray(f.years) && f.
 
 // 絞り込み → 短い説明（ボタン用・automap/library_use.label の short と同じ）。autoYears＝時期が自動の時のこの曲の時期（無ければ書かない）
 const starText = st => !st ? '★全部' : st[0] <= 0 ? `★〜${st[1]}` : st[1] >= 99 ? `★${st[0]}〜` : `★${st[0]}〜${st[1]}`;
-export function labelShort(f, autoYears = null) {
+// band＝★と時期だけ（展開の窓の★の帯の欄・型の頻度と置き方の難しさは別の欄にあるので出さない）
+export function labelShort(f, autoYears = null, {band = false} = {}) {
   if (!f) return '新しい曲の既定';
   const src = (f.sources && f.sources.length === 1) ? ({ranked: 'ランク', local: '手元'})[f.sources[0]] : 'ランク＋手元';
-  const parts = [src, starText(f.stars)], ay = autoYears || f.auto_years, ys = yearsOf(f);
+  const parts = band ? [starText(f.stars)] : [src, starText(f.stars)], ay = autoYears || f.auto_years, ys = yearsOf(f);
   if (f.years === AUTO) parts.push('時期自動' + (ay ? `（${yearsText(ay)}）` : ''));
   else if (ys) parts.push(yearsText(ys));
-  if (f.freq) parts.push(f.freq + 'まで');
+  if (band) return parts.join(' ');
+  if (f.freq || f.rarity) parts.push(levelOf(f) + 'まで');
   if (f.hard) parts.push(f.hard + 'まで');
   return parts.join(' ');
 }
+
+// 型の頻度の段（2026-11-16 利用者「珍しいを 3 つに分けて 5 段から選ぶ」・automap/library_db.RARITY・library_use.level_of と同じ決まり）:
+// 定番・よくあるは freq・やや珍しい（4 曲〜）・珍しい（3 曲〜）は freq「珍しい」＋rarity・ごく珍しい（2 曲〜の全部）は既定（freq 無し）か前の「珍しい」
+export const RARITY = ['定番', 'よくある', 'やや珍しい', '珍しい', 'ごく珍しい'];
+const RARE_STEPS = ['やや珍しい', '珍しい'];
+export function levelOf(f) {
+  f = f || {};
+  if (RARE_STEPS.includes(f.rarity)) return f.rarity;
+  return f.freq === '定番' || f.freq === 'よくある' ? f.freq : 'ごく珍しい';
+}
+const LEVEL_TITLE = {
+  '定番': '多くの曲に出る型だけ（5 曲以上で、BeatLeader のランク譜面の曲の 5% 以上）',
+  'よくある': '3 曲以上で、BeatLeader のランク譜面の曲の 1% 以上に出る型まで',
+  'やや珍しい': '4 曲以上に出た型まで',
+  '珍しい': '3 曲以上に出た型まで',
+  'ごく珍しい': '2 曲以上に出た型の全部（既定）',
+};
 
 // 量の目安 → 短い説明（null＝自動）
 export function amountShort(a) {
@@ -47,6 +66,11 @@ export function amountShort(a) {
   if (a.mode === 'nps') return `1秒 ${(+a.nps).toFixed(1)}`;
   const s = a.stars || [];
   return s[0] <= 0 ? `★〜${s[1]}` : `★${s[0]}〜${s[1]}`;
+}
+
+// 型の出どころの言い方（2026-11-16: ScoreSaber だけのランク譜面も入ったデータベースは「BeatLeader＋ScoreSaber」・/api/library の ss）
+export function srcText(info) {
+  return info && info.ss ? 'BeatLeader のランク譜面＋BeatLeader に無い ScoreSaber のランク譜面' : 'BeatLeader のランク譜面';
 }
 
 // GET /api/library を読み直す（labelShort が既定の年を見る・取り込みの基本設定の窓も使う）→ INFO
@@ -66,7 +90,7 @@ function button() {
   b.classList.toggle('libDb', !bad);
   b.title = `ライブラリ: ${labelShort(f)}` + (am ? `・量の目安 ${amountShort(am)}` : '') + '\n' +
     (bad ? `型のデータベースが使えない（${INFO.error}）＝作り直しは止まる（「準備と設定」で型のライブラリを確かめる）`
-         : 'この曲は BeatLeader のランク譜面の型のデータベースから型を取る（押すと変えられる）');
+         : `この曲は ${srcText(INFO)}の型のデータベースから型を取る（押すと変えられる）`);
 }
 
 // ---- 型のライブラリの絞り込みの欄（ライブラリの窓の上半分。取り込みの基本設定の窓＝importer.js でも使う） ----
@@ -91,7 +115,7 @@ export function filterPanel(host, {prefix = 'lib', onChange = null, who = null} 
       <span class="libKey">難易度</span><div class="seg" id="${p}Diffs"></div>
       <span class="libKey">型の頻度</span><div class="seg" id="${p}Freq"></div>
       <span class="libKey">置き方の難しさ</span><div class="seg" id="${p}Hard"></div>
-      <span class="libKey">出どころ</span><div class="sub" id="${p}Src">BeatLeader のランク譜面（ランクの難易度だけ）</div>
+      <span class="libKey">出どころ</span><div class="sub" id="${p}Src"></div>
     </div>
     <div id="${p}Count" class="libCount"></div>
     <div id="${p}Warn"></div>`;
@@ -104,7 +128,8 @@ export function filterPanel(host, {prefix = 'lib', onChange = null, who = null} 
     else if (F.ysel && F.ysel.length) f.year_set = [...F.ysel].sort((a, b) => a - b);
     if (F.stars) f.stars = [...F.stars];
     f.diffs = F.diffs && F.diffs.length ? [...F.diffs] : ['Expert', 'ExpertPlus'];
-    if (F.freq) f.freq = F.freq;   // 無い＝既定（曲の数に合わせたしきい値）・「珍しい」＝少ない曲にしか出ない型もテーマの候補に
+    if (F.freq) f.freq = F.freq;   // 無い＝既定（ごく珍しいまで）・定番／よくある＝その段まで・「珍しい」＝珍しいの全部（rarity があればその段まで）
+    if (RARE_STEPS.includes(F.rarity)) { f.freq = '珍しい'; f.rarity = F.rarity; }
     if (F.hard && F.hard !== I.hard[I.hard.length - 1]) f.hard = F.hard;
     return f;
   }
@@ -116,8 +141,9 @@ export function filterPanel(host, {prefix = 'lib', onChange = null, who = null} 
   function render() {
     const ok = I.available;
     q('Db').innerHTML = ok ? `型のデータベース: 使える（作った日 ${esc((I.built_at || '').slice(0, 10))}）`
-      : `<span class="bad">型のデータベースが使えない</span>（${esc(I.error)}）。この PC では作り直せない（型は BeatLeader のランク譜面の
+      : `<span class="bad">型のデータベースが使えない</span>（${esc(I.error)}）。この PC では作り直せない（型はランク譜面の
          型のデータベースから作る・「準備と設定」で型のライブラリを確かめる）`;
+    q('Src').textContent = srcText(I) + '（ランクの難易度だけ）';
     const bandSongs = LAST && LAST.bands;
     const bands = I.bands.map((b, i) => ({v: b.stars, t: '★' + b.name, sub: bandSongs ? `${bandSongs[i]} 曲` : ''}));
     if (F.stars && !I.bands.some(b => same(b.stars, F.stars))) bands.push({v: F.stars, t: `★${F.stars[0]}〜${F.stars[1]}`, sub: ''});
@@ -148,10 +174,12 @@ export function filterPanel(host, {prefix = 'lib', onChange = null, who = null} 
     if (nb) nb.onclick = () => { F.autoV = AUTO_V; changed(); };
     const dd = F.diffs || ['Expert', 'ExpertPlus'];
     seg('Diffs', [{v: ['Expert', 'ExpertPlus'], t: 'Expert と Expert+'}, {v: ['ExpertPlus'], t: 'Expert+ だけ'}, {v: ['Expert'], t: 'Expert だけ'}], dd, v => { F.diffs = v; });
-    const fq = I.freq, hd = I.hard;
-    seg('Freq', [{v: fq[0], t: fq[0] + 'まで', title: '多くの曲に出る型だけ（曲の 5% 以上）'}, {v: fq[1], t: fq[1] + 'まで', title: '曲の 1% 以上に出る型まで'},
-                 {v: null, t: '既定', title: '曲の数に合わせたしきい値（手元の 899 曲で 片手 8 曲・両手 3 曲以上と同じ割合）'},
-                 {v: fq[2], t: fq[2] + 'まで', title: '少ない曲（2 曲以上）にしか出ない型もテーマの候補に入れる'}], F.freq || null, v => { F.freq = v; });
+    const rs = I.rarity || RARITY, hd = I.hard;
+    seg('Freq', rs.map(r => ({v: r, t: r + 'まで', title: LEVEL_TITLE[r] || ''})), levelOf(F), v => {
+      if (v === '定番' || v === 'よくある') { F.freq = v; F.rarity = null; }
+      else if (RARE_STEPS.includes(v)) { F.freq = '珍しい'; F.rarity = v; }
+      else { if (!(F.freq === '珍しい' && !F.rarity)) F.freq = null; F.rarity = null; }   // ごく珍しい＝既定（前の「珍しい」はそのまま）
+    });
     seg('Hard', [{v: hd[0], t: hd[0] + 'まで', title: '置き方の難しさの点が下から 1/3 の型だけ'}, {v: hd[1], t: hd[1] + 'まで', title: '下から 2/3 まで'},
                  {v: hd[2], t: hd[2] + 'まで（全部）'}], F.hard || hd[2], v => { F.hard = v; });
   }
@@ -187,7 +215,8 @@ function fromFilters(f) {   // 絞り込み → 欄の状態（出どころは�
   f = f || {};
   const auto = f.years === AUTO;
   return {stars: f.stars ? [...f.stars] : null, years: auto ? AUTO : null, autoV: auto && f.auto_v === AUTO_V ? AUTO_V : null,
-          ysel: auto ? [] : (yearsOf(f) || []), diffs: f.diffs ? [...f.diffs] : ['Expert', 'ExpertPlus'], freq: f.freq || null, hard: f.hard || null};
+          ysel: auto ? [] : (yearsOf(f) || []), diffs: f.diffs ? [...f.diffs] : ['Expert', 'ExpertPlus'], freq: f.freq || null,
+          rarity: RARE_STEPS.includes(f.rarity) ? f.rarity : null, hard: f.hard || null};
 }
 
 function countHTML(c) {
@@ -196,7 +225,8 @@ function countHTML(c) {
   const s = c.stats;
   return `<div class="libNums"><span><b>${c.songs}</b> 曲</span><span>片手の型 <b>${c.hands}</b></span><span>両手の組 <b>${c.pairs}</b></span>
     <span>1回だけの並び <b>${c.once}</b></span>
-    <span class="libMain">テーマに使える型 <b>${c.themes}</b><small>（片手 ${c.min[0]} 曲以上・両手 ${c.min[1]} 曲以上）</small></span></div>`
+    <span class="libMain">テーマに使える型 <b>${c.themes}</b><small>${c.pick === 'lottery' ? `（2 曲以上の型・${esc(c.level)}まで＝くじの候補）`
+      : `（片手 ${c.min[0]} 曲以上・両手 ${c.min[1]} 曲以上）`}</small></span></div>`
     + (s ? `<div class="sub">選んだ譜面（${s.diffs} 難易度）: 斜め ${pct(s.diag)}・外側の列 ${pct(s.outer)}・上の段 ${pct(s.top)}`
          + (s.nps ? `・1秒のノーツ 中央値 ${s.nps}` : '') + '（斜め・外側の列・上の段は曲の個性の目標に効かせる）</div>' : '');
 }
@@ -218,9 +248,15 @@ function build() {
         <input type="number" id="libAmtNps" min="1" max="16" step="0.1"><span class="sub">ノーツ</span></label>
       <div class="libAmtCmp" id="libAmtCmp"></div>
     </div>
+    <div class="libAmt libPickBox">
+      <div class="libAmtHead"><b>型の選び方: くじ</b><span class="sub">元の音源を種にしたくじ。同じ曲なら同じ結果・盛り上がる所ほど珍しい型</span></div>
+      <label class="libMode libWildRow"><span class="sub" style="white-space:nowrap">外れ</span><input type="number" id="libWild" min="0" max="50" step="1"><span class="sub">%</span></label>
+      <div class="sub">曲に合うかを見ずに選ぶ型の割合（主テーマは引かない・10% で 1 曲 3〜4 回）。どの曲にも効く＝変えるとすぐ設定に入り、次の作り直しから（Ctrl+Z では戻らない）</div>
+      <div class="sub" id="libPickNote"></div>
+    </div>
     <div class="hint">決めると次の作り直しから効く（設定は作業ファイルに入る・Ctrl+Z で戻せる）。型のライブラリの★の帯を変えても量は変わらない（量は「量の目安」）。
       量を増やす時はまず拾う打点を増やす（半拍・1/4 拍の弱めの音・歌とドラムの両方）。両手は区間の「両手」の指示のまま。
-      量のライン（50〜150%）と区間の量 ±は、目安で合わせた量に対する割合。設定の無い曲は新しい曲の既定・今の量のまま。</div>
+      量のライン（50〜200%）と区間の量 ±は、目安で合わせた量に対する割合。設定の無い曲は新しい曲の既定（時期は前の決め方）・今の量のまま。</div>
     <div class="libFoot"><button id="libDefault" title="新しく取り込む曲の既定（ランク譜面・時期は曲ごとに自動・既定の★の帯・Expert／Expert+）">新しい曲の既定に戻す</button>
       <span class="libSpacer"></span><button id="libCancel">やめる</button><button id="libOk" class="main">決める</button></div>
   </div></div>`;
@@ -239,6 +275,27 @@ function build() {
     renderAmount();
   });
   $('libAmtNps').oninput = () => { const v = parseFloat($('libAmtNps').value); if (isFinite(v)) { AM.nps = v; AM.mode = 'nps'; } renderAmount(false); };
+  $('libWild').onchange = () => {
+    const v = parseFloat($('libWild').value);
+    if (!isFinite(v) || v < 0 || v > 50) { $('libPickNote').innerHTML = '<span class="bad">外れは 0〜50% で入れる</span>'; return; }
+    savePick({wild: Math.round(v) / 100});
+  };
+}
+
+// ---- 型の選び方（2026-11-17 にくじへ一本化・前の「合い方の点」の切り替えは消した・外れの割合だけ＝設定の type_wild・
+//      app/library.py の pick_extra → compose --pick lottery --wild --rarity。派生・区間の指示・決めも同じくじ） ----
+function renderPick(note = '') {
+  const pk = (INFO && INFO.pick) || {mode: 'lottery', wild: 0.1};
+  $('libWild').value = Math.round(pk.wild * 100);
+  $('libPickNote').innerHTML = note;
+}
+async function savePick(ch) {
+  const pk = Object.assign({wild: ((INFO && INFO.pick) || {wild: 0.1}).wild}, ch);
+  try {
+    INFO.pick = await api('POST', '/api/library/pick', pk);
+    renderPick(`保存した: <b>外れ ${Math.round(INFO.pick.wild * 100)}%</b>（どの曲にも次の作り直しから）`);
+    A.status(`くじの外れを ${Math.round(INFO.pick.wild * 100)}% にした（どの曲にも次の作り直しから）`);
+  } catch (e) { renderPick(`<span class="bad">保存できなかった: ${esc(e.message)}</span>`); }
 }
 
 // ---- 量の目安（作業ファイルの amount・app/library.py の amount_extra → compose --nps-target・automap/amount.py） ----
@@ -305,6 +362,7 @@ async function open() {
   $('libSong').textContent = `${S.song}・今は「${labelShort(S.W.library)}」`;
   PANEL.load(INFO, S.W.library);
   openAmount();
+  renderPick();
   $('libDlg').style.display = 'flex';
 }
 async function undoTest() {   // #libtest&undo: 違う★の帯に決める → Ctrl+Z で戻す（結果を題名に・--dump-dom で読む）
@@ -327,6 +385,57 @@ async function decide() {
   await saveWork();
   A.status([libSame ? '' : `ライブラリを「${labelShort(f)}」`, amSame ? '' : `量の目安を「${amountShort(am)}」`].filter(Boolean).join('・')
            + 'にした。次の作り直しから効く（Ctrl+Z で戻せる）');
+}
+
+// ---- 型が足りない時の注意（2026-11-17 利用者「作り直す時に警告を出して了承を取った上で動かす＝意図しているかを本人に判断してもらう」） ----
+// 作る前に型の範囲を数え（POST /api/library/count の warns・block・ack＝app/library.py の _judge）、足りなければ窓で聞く。
+// items＝[{library（undefined＝今の曲の設定）, scope（窓に出す名前・了承を分ける鍵＝展開の派生の名前など）}]。了承は曲と scope と型の範囲の指紋
+// （ack）ごとに画面の覚え（automap-liback）へ＝同じ設定の間は聞かない。block（使える型が 8 未満）は作れない＝見直すかやめるだけ。
+// 数えられない（データベースが無い等）時は聞かずに進む（作る側が止めて訳を出す）。review＝「ライブラリの設定を見直す」で窓を開くか
+// （展開は行で直すので開かない）→ Promise<bool>（作ってよいか）
+const ACK = 'automap-liback';
+export async function ensureOk({items = [{}], what = '作り直す', song = null, review = true} = {}) {
+  const name = song || S.song, acks = lsGet(ACK, {}) || {}, ask = [];
+  for (const it of items) {
+    let c;
+    try {
+      c = await api('POST', '/api/library/count', Object.assign({library: it.library === undefined ? ((S.W && S.W.library) || null) : it.library},
+                                                                song ? {song} : {file: S.file}));
+    } catch (e) { continue; }
+    if (!c || c.available === false || (!c.block && !(c.warns || []).length)) continue;
+    const key = `${name}|${it.scope || ''}`;
+    if (!c.block && acks[key] === c.ack) continue;
+    ask.push({c, key, scope: it.scope || ''});
+  }
+  if (!ask.length) return true;
+  const ans = await warnDialog(ask, what, review);
+  if (ans === 'go') { ask.forEach(x => { acks[x.key] = x.c.ack; }); lsSet(ACK, acks); return true; }
+  if (ans === 'lib' && review) open();
+  return false;
+}
+function warnDialog(ask, what, review) {
+  return new Promise(res => {
+    let d = $('libWarnDlg');
+    if (!d) { d = document.createElement('div'); d.id = 'libWarnDlg'; d.className = 'modal'; d.style.zIndex = 90; document.body.appendChild(d); }
+    const block = ask.some(x => x.c.block);
+    const part = x => {
+      const c = x.c, ay = c.auto_years && c.auto_years.length ? `（時期の自動で、この曲は ${esc(yearsText(c.auto_years))} 年）` : '';
+      const items = c.block ? [`テーマに使える型が ${c.themes} しか無い（${c.min_themes || 8} より少ないとテーマを組めない）＝このままでは作れない`] : c.warns;
+      return `<div class="libWarnPart">${x.scope ? `<b>${esc(x.scope)}</b>: ` : ''}型の範囲「${esc(c.short || '')}」${ay}
+        <ul>${items.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
+    };
+    d.innerHTML = `<div class="dlg" style="width:min(44rem,92vw)"><div class="dlgHead"><b>${block ? '型が足りないので作れません' : '型が少なめです'}</b></div>
+      <div class="dlgBody">${ask.map(part).join('')}
+        <p class="sub">${block ? '' : '意図した絞り込みなら、このまま作れます（この曲で同じ設定の間は、次から聞きません）。'}ゆるめるなら、年を広げる・★の帯を広げる・型の頻度を上げる。</p></div>
+      <div class="libFoot" style="padding:.6rem 1.1rem 1rem">${block ? '' : `<button data-a="go" class="main">このまま${esc(what)}</button>`}${review ? '<button data-a="lib">ライブラリの設定を見直す</button>' : ''}
+        <span class="libSpacer"></span><button data-a="no">${review ? 'やめる' : 'やめる（設定を見直す）'}</button></div></div>`;
+    d.style.display = 'flex';
+    const done = a => { d.style.display = 'none'; d.innerHTML = ''; res(a); };
+    d.querySelectorAll('button[data-a]').forEach(b => { b.onclick = () => done(b.dataset.a); });
+    d.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') done('no'); };
+    (d.querySelector('button[data-a=go]') || d.querySelector('button[data-a=lib]') || d.querySelector('button[data-a=no]')).focus();
+    if (location.hash.includes('lwtest')) document.title = 'lwtest ' + JSON.stringify({block, n: ask.length, warns: ask.map(x => x.c.warns)});
+  });
 }
 
 export function init(app) {

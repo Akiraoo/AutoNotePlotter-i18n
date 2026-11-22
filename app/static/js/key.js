@@ -67,7 +67,7 @@
       d.id = 'anpNoKey';
       d.setAttribute('role', 'alert');
       d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;padding:10px 16px;background:#7f1d1d;color:#fff;font:14px/1.6 sans-serif';
-      d.textContent = 'このページは使えません（起動ごとの合言葉がありません）。app/start.bat か窓のアプリから開き直してください。'
+      d.textContent = 'このページは使えません（起動ごとの合言葉がありません）。AutoNotePlotter.exe（開発の環境は app/start.bat か窓のアプリ）から開き直してください。'
         + '起動しているサーバーで開き直すには、起動した時に出た URL（#k= の付いた物）を使います。';
       document.body.appendChild(d);
     });

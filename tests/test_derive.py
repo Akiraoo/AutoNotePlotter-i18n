@@ -64,6 +64,34 @@ def test_default_plan_shifts_the_band_and_adds_low_difficulties(monkeypatch):
     assert '戻す' in p['note']
 
 
+def test_default_plan_lottery_counts_candidates_and_prefers_easy_maps(monkeypatch):
+    """くじ（2026-11-18 利用者 案 3）: 派生が実際に引くくじの候補で数え、易しい難易度は★の上を戻すより先に易しい譜面の型を足す
+    （足して候補が増える時だけ）・view（アプリがこの曲の時期に置き換える）を通してから数える・前の選び方の数は使わない"""
+    monkeypatch.setattr(library_use, 'available', lambda path=None: (True, '', {}))
+    monkeypatch.setattr(derive, '_counts', lambda f: pytest.fail('くじの時は前の選び方の数を使わない'))
+    seen = []
+
+    def lot(f):
+        seen.append(f)
+        return (35 if 'Hard' in f['diffs'] else 20) + (10 if f['stars'][1] > 6 else 0)
+    monkeypatch.setattr(derive, '_lot_counts', lot)
+    song = {'sources': ['ranked'], 'stars': [0, 10], 'diffs': ['Expert', 'ExpertPlus']}
+    view = lambda f: dict(f, year_set=[2024])   # noqa: E731
+    p = derive.default_plan('ExpertPlus', 'Hard', song, pick='lottery', view=view)   # 2段やさしく＝★〜6
+    # ★〜6 の Expert／Expert+ は 20 → Hard を足すと 35（足す）→ まだ 40 未満なので★の上を 8 まで戻す（45）
+    assert p['library']['diffs'] == ['Hard', 'Expert', 'ExpertPlus'] and p['library']['stars'] == [0, 8]
+    assert 'Hard の譜面の型も使う（テーマに使える型 20 → 35）' in p['note'] and '★〜8 まで戻す' in p['note'] and 'テーマに使える型 45' in p['note']
+    assert seen and all(f.get('year_set') == [2024] for f in seen) and 'year_set' not in p['library']
+    assert len(seen) == len({json.dumps(f, sort_keys=True) for f in seen})   # 同じ絞り込みは 1 回だけ数える
+    # 足しても増えない（時期が変わって減る等）なら足さない・候補が足りていれば★はずらしたまま
+    monkeypatch.setattr(derive, '_lot_counts', lambda f: 30 if 'Hard' in f['diffs'] else 50)
+    p = derive.default_plan('ExpertPlus', 'Hard', song, pick='lottery')
+    assert p['library']['diffs'] == ['Expert', 'ExpertPlus'] and p['library']['stars'] == [0, 6] and '増えない' in p['note']
+    # 上の難易度は易しい譜面を足さない
+    p = derive.default_plan('Expert', 'ExpertPlus', {'sources': ['ranked'], 'stars': [0, 8], 'diffs': ['Expert', 'ExpertPlus']}, pick='lottery')
+    assert p['library']['diffs'] == ['Expert', 'ExpertPlus'] and p['library']['stars'] == [6, 10]
+
+
 # ---- 下の難易度（thin） ----
 
 def test_thin_is_a_subset_with_the_ratio_and_keeps_heads():

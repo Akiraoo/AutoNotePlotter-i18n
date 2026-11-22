@@ -915,7 +915,7 @@ def choose(p, n, fix=False, work=None):
         wt = _work_text(p, work)
         if wt and prev:
             wt = _merge_regions(prev, wt, [list(x) for x in (fm['spans'] + fm['others'])] if fm else [[o0, o1]])
-        e = snapshot(p, 'cand', f'別の案 {v}' + (f'（同じ振り「{fm["group"]}」の {fm["form"]} の形）' if fm else '') + ('（珍しい型まで）' if rare else '') + (f'（{intent.band_text(band)}）' if band is not None else '')
+        e = snapshot(p, 'cand', f'別の案 {v}' + (f'（同じ振り「{fm["group"]}」の {fm["form"]} の形）' if fm else '') + ('（ごく珍しい型まで）' if rare else '') + (f'（{intent.band_text(band)}）' if band is not None else '')
                      + ' を選んだ' + ('（区間を固定）' if k else ''),
                      only=meta['only'], report=rep or '', work=wt, as_written=True, dedupe=False,
                      extra={'cand': cand, 'fixed': k, **({'form': fm} if fm else {})})

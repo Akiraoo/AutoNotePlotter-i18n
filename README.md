@@ -1,7 +1,8 @@
 # Auto Note Plotter（ANP）
 
 Beat Saber の譜面を自動で作る Windows アプリです。曲を「歌・ドラム・ベース・その他」の音に分けて曲を理解し、
-ノーツの置き方は **BeatLeader のランク譜面から集めた「型」** を組み合わせて、決まりと計算で決めます（ノーツを置くのに AI は使いません）。
+ノーツの置き方は **BeatLeader と ScoreSaber のランク譜面から集めた「型」** を組み合わせて、決まりと計算で決めます（ノーツを置くのに AI は使いません）。
+どの型を使うかは元の音源を種にしたくじで選ぶので、同じ曲なら何度作っても同じ結果になります。
 区間ごとに方針（意思入れ）を付けて作り直し、Beat Saber で遊べる形に書き出せます。作った譜面は
 [Non-Linear Mapper（NLM）Oz-Co2版](https://github.com/Oz-Co-two/nlm-oz-co2) のプロジェクトファイル（.nlmf）なので、NLM で開いて手直し・ライティングもできます。
 
@@ -13,6 +14,7 @@ Beat Saber への書き出しまでを、画像付きで順番に説明してい
 ## できること
 
 - **曲を入れるだけで最初の譜面まで**: 音源を 4 つの音に分け、テンポ・構成（NLM と同じ解析）を調べて、歌・ドラムの打点と盛り上がり・くり返しに合わせて打ちます。
+- **型の範囲を選べる**: 型を取る譜面の年・★の帯・難易度・型の頻度（定番〜ごく珍しいの 5 段）を曲ごとに決められます。盛り上がる所ほど珍しい型が出ます。
 - **意思入れで作り直す**: 区間ごとに「元にする音」「量」「両手」「休み」「歌を拍に寄せる」などの方針を付け、何度でも作り直せます（変えていない所は前の譜面のまま）。
 - **難易度をまとめて作る**: 基準の難易度から上下の難易度を作り、★（BeatLeader の★の近似）・NJS・見え始める距離（JD）も決めます。
 - **Beat Saber に書き出す**: 曲の情報・カバー・プレイリストごと、Beat Saber の譜面フォルダへ直接書き出します。
@@ -25,10 +27,11 @@ Beat Saber への書き出しまでを、画像付きで順番に説明してい
 - 音を分ける部品（初めて開いた時にアプリの中からダウンロード・GPU 版は NVIDIA のグラフィックボード向け）。
 - NLM（任意・手直しとライティングに）・BeatLeader の Mod（任意・リプレイを見る時に）。
 
-★の値・型のライブラリは BeatLeader の公開されている情報と計算からの近似で、BeatLeader・BeatSaver の公式の道具ではありません。
+★の値は BeatLeader の公開されている計算からの近似、型のライブラリは BeatLeader・ScoreSaber の公開されているランク譜面から集めた物で、
+BeatLeader・ScoreSaber・BeatSaver の公式の道具ではありません。
 
 > **English**: Auto Note Plotter is a free Windows app that generates Beat Saber maps from a song without AI models — note placement comes
-> from patterns collected from BeatLeader ranked maps, plus rules and scoring. You set per-section intentions and regenerate; maps export
+> from patterns collected from BeatLeader and ScoreSaber ranked maps, plus rules and scoring. You set per-section intentions and regenerate; maps export
 > straight to Beat Saber or open in Non-Linear Mapper. The app and its docs are in Japanese for now.
 
 ## ダウンロード

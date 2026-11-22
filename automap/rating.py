@@ -133,7 +133,9 @@ def diff_json(items, tempo_parts=()):
                                  'tx': c['tx'], 'ty': c['ty'], 'sc': n0(c['sc'], 4), 's': n0(c['s'], 1)} for c in items['chains']), key=sb),
         'waypoints': [], 'basicBeatmapEvents': [], 'colorBoostBeatmapEvents': [],
         'lightColorEventBoxGroups': [], 'lightRotationEventBoxGroups': [],
-        'basicEventTypesWithKeywords': {'d': []}, 'useNormalEventsAsCompatibleEvents': True,   # NLM の EMPTY_V3 と同じ
+        'basicEventTypesWithKeywords': {'d': []}, 'useNormalEventsAsCompatibleEvents': True,   # NLM の前の EMPTY_V3 と同じ
+        # lightTranslationEventBoxGroups（NLM d8e2349 から書き出しに入る）は入れない: nlm-rating にだけ渡す形で★に関係しない・入れると
+        # 頼みの中身の指紋（_key＝★の控えの鍵）が変わり、全部の曲を測り直す
     }
 
 

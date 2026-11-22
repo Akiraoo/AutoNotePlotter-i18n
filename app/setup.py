@@ -152,7 +152,7 @@ def library_state():
     finally:
         con.close()
     dist = 'swings' not in tables
-    return {'ok': True, 'path': str(p), 'dist': dist, 'built_at': info.get('built_at'), 'maps': info.get('maps'),
+    return {'ok': True, 'path': str(p), 'dist': dist, 'built_at': info.get('built_at'), 'maps': info.get('maps'), 'ss': bool(info.get('ss_diffs')),
             'made_at': (info.get('dist') or {}).get('made_at') if dist else None}
 
 

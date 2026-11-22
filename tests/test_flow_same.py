@@ -6,7 +6,8 @@
 2026-11-09 に今の作り直しの道（RICH: 手から見た列・両手の外・マスの目標・左右の倍率・受け渡し・続けて左右反転・短い往復・息つぎ・
 前の譜面に寄せる弱い決め・残したノーツの重い決め）を足した。その控えは、絞り込みが外れた時の数え直しを速くする前（コミット 1161940）の
 flow.py で作った。前からあるケースの控えは変えていない。2026-11-10 に先読みの直しで --write した後、流れの計算を Numba（automap/flow_nb.py）に
-した（答えは同じ＝控えはそのまま）。
+した（答えは同じ＝控えはそのまま）。2026-11-18 に緩急（息つぎの印 Event.relief）を除いた: rank・rank_flat の息つぎの区切りを印の無い
+4 拍のリズム（beat4・乱数の使い方は同じ）にして、除く前のコードで控えを作り直した（変わったのはその 2 つだけ）→ 除いた後も全部同じ。
 控えを作り直す（流れの計算の答えをわざと変えた時だけ）: .venv/Scripts/python.exe tests/test_flow_same.py --write
 ケースを足した時（足した物だけ計算して控えの終わりに足す・前からある物は 1 バイトも変えない）: ... tests/test_flow_same.py --add [注]
 """
@@ -105,10 +106,10 @@ def make_case(p):
 # 作り直す（外は残したノーツの重い決め）・flat＝揺らぎ 0（同点が多い）・init＝前の振りを引き継ぐ。
 # どれも前の Python 版の候補の絞り込み（上位 PRUNE）が外れやすい並び（Numba 版は絞り込まない・2026-11-10）
 RICH = [
-    dict(name='rank', seed=21, n=300, beam=64, parts=('plain', 'echo', 'loop', 'want', 'flex', 'relief', 'mods')),
+    dict(name='rank', seed=21, n=300, beam=64, parts=('plain', 'echo', 'loop', 'want', 'flex', 'beat4', 'mods')),
     dict(name='rank_anchor', seed=22, n=260, beam=48, parts=('plain', 'echo', 'loop', 'want', 'flex'), anchor=0.5, derive=True),
     dict(name='rank_kept', seed=23, n=260, beam=48, parts=('plain', 'echo', 'want', 'loop', 'mods'), kept=True, init=True),
-    dict(name='rank_flat', seed=24, n=220, beam=24, parts=('plain', 'echo', 'loop', 'want', 'flex', 'relief'), flat=True),
+    dict(name='rank_flat', seed=24, n=220, beam=24, parts=('plain', 'echo', 'loop', 'want', 'flex', 'beat4'), flat=True),
     dict(name='rank_narrow', seed=25, n=220, beam=8, parts=('plain', 'echo', 'loop', 'flex', 'mods'), anchor=0.2),
 ]
 ALL = CASES + RICH
@@ -194,9 +195,9 @@ def make_rich(p):
             for t, _ in _rhythm(rnd, L, 0.0, (0.5, 0.5, 1.0)):
                 add(b0 + t, 1, head=t == 0).loop = round(b0, 6)
             beat = b0 + L
-        elif kind == 'relief':   # 息つぎ
+        elif kind == 'beat4':   # 4 拍の短いリズム（前の息つぎ＝緩急の区切りの打点の並び・緩急の印は 2026-11-18 に除いた）
             for t, hd in _rhythm(rnd, 4.0, 0.1, (0.5, 1.0)):
-                add(b0 + t, hd, head=t == 0).relief = 2.0
+                add(b0 + t, hd, head=t == 0)
             beat = b0 + 4.0
         elif kind == 'want':   # 受け渡し（決め打ち）: 片手の打点 2 つずつ手を交代・前の譜面の手を残す重みの時も
             m, step, lead = rnd.randint(2, 3), rnd.choice((0.5, 0.75, 1.0)), rnd.randrange(2)

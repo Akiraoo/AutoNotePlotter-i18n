@@ -114,7 +114,7 @@ def test_motif_form_theme_a_and_b():
     assert cli._motif_form_theme(b, 'T', chosen, {}, pal_of, cache, []) is chosen['T'] is cache[('X', 'A')]   # 指示なし＝今まで通り
     lines = cli._form_theme_lines([{'g': 'X', 'form': 'A', 'sp': {'k': 2, 'rare': True, 'band': None}, 'th': _Th(name='n', a=[], b=[], maps=3, src='s'),
                                     'base': _Th(name='o', a=[], b=[], maps=9, src='s'), 'n': 2, 's': 1}, {'g': 'X', 'form': 'B', 'follow': True}], {}, None)
-    assert lines[0].startswith('- 同じ振りの形のテーマ: X A は') and '案 2（ずらし 2・種 1）・珍しい型まで' in lines[0] and 'X B は A の型の左右入れ替え' in lines[0]
+    assert lines[0].startswith('- 同じ振りの形のテーマ: X A は') and '案 2（ずらし 2・種 1）・ごく珍しい型まで' in lines[0] and 'X B は A の型の左右入れ替え' in lines[0]
 
 
 def test_changing_a_form_frees_the_whole_group():

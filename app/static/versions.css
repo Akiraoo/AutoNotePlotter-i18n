@@ -33,6 +33,10 @@ body.vsViewing #tl{outline:2px solid var(--accent2);outline-offset:-2px}
 .vsDlg .dlgHead .sub{margin-right:auto}
 .vsHTbl td,.vsHTbl th{white-space:nowrap}
 .vsHTbl td.head{white-space:normal;color:var(--textmute);font-size:.85rem;min-width:14rem}
+/* したこと: 長い名前（「難易度を展開した（基準 Normal・作った Hard・Expert・Expert+・Easy）」）は折り返す（2026-11-22・折り返さないと表が窓より広くなり、
+   右端の「☆」「消す」が窓の外に隠れた）。札（今の版・見ている・基準）は途中で切らない */
+.vsHTbl td.what{white-space:normal;min-width:12rem}
+.vsHTbl td.what .chip{white-space:nowrap}
 .vsHTbl td.ops button{padding:.05rem .5rem;font-size:.88rem;margin-left:.2rem}
 .vsHTbl tr.cur td{background:color-mix(in srgb,var(--accent) 14%,transparent)}
 .vsHTbl tr.viewing td{box-shadow:inset 0 -2px 0 var(--accent2)}

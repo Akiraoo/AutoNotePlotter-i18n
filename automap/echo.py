@@ -17,7 +17,7 @@
    置き方が反転の印と同じ振りの写しで食い違い、反転も写しも崩れた（パピヨンの拍 195〜203 の反転 1/5・拍 199 → 312 の写しが「同じ」の
    はずが左右反転に）。
 3. 流れの計算の印（`plan`・流れの計算の直前）: 2 つ目からのセットの打点に Event.echo（セットの長さ）＝1 セット前の同じ拍の打点の、手を
-   入れ替えた左右反転に寄せる（flow.Style.w_echo）＝右 → 左 → 右 …（最大 MAX_UNITS）。決めたノーツ・同じ振りの写す側・息つぎの打点がある
+   入れ替えた左右反転に寄せる（flow.Style.w_echo）＝右 → 左 → 右 …（最大 MAX_UNITS）。決めたノーツ・同じ振りの写す側の打点がある
    所は使わない。リズムをそろえていない打点（派生など）は 1 で選び直す。
 4. 前のセットを片手に（`plan`・2 拍と 1 小節のセット）: 1 つ目のセットの片手の打点を全部同じ手に（Event.erun）＝右で打ったら次のセットは
    左で反転（2026-11-08 利用者「どこがくり返しか分からない」）。どちらの手かは流れの計算が候補ごとに選ぶ（右と決め打ちすると、前の手の
@@ -243,7 +243,7 @@ def plan(events, mu, chains=None, min_gap=0.15, anchored_free=False):
 
     def free(e):
         return ((not e.fix or (anchored_free and getattr(e, 'anchored', False))) and not getattr(e, 'no_ho', False) and e.want is None
-                and e.hoflex is None and e.loop is None and e.echo is None and e.erun is None and not e.relief)
+                and e.hoflex is None and e.loop is None and e.echo is None and e.erun is None)
     if chains is None:
         chains = _chains(events, mu, free, RHY_DIFF)
     beats = [e.beat for e in events]

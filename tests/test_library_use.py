@@ -120,6 +120,82 @@ def test_normalize_and_label():
     assert '2020〜2026 年' in LU.label(LU.LEGACY_DEFAULT)
 
 
+def test_rarity_steps():
+    """型の頻度の 5 段（2026-11-16）: やや珍しい・珍しいは freq「珍しい」＋rarity・ほかの rarity は落とす・段の読み替え・説明・テーマの最小の曲の数"""
+    f = LU.normalize({'sources': ['ranked'], 'rarity': 'やや珍しい'})
+    assert f['freq'] == '珍しい' and f['rarity'] == 'やや珍しい'
+    assert 'rarity' not in LU.normalize({'sources': ['ranked'], 'freq': 'よくある', 'rarity': 'ごく珍しい'})
+    assert LU.normalize({'sources': ['ranked'], 'freq': 'よくある', 'rarity': 'x'})['freq'] == 'よくある'
+    assert [LU.level_of(x) for x in (None, {}, {'freq': '定番'}, {'freq': 'よくある'}, {'freq': '珍しい'},
+                                     {'freq': '珍しい', 'rarity': '珍しい'}, {'freq': '珍しい', 'rarity': 'やや珍しい'})] == \
+        ['ごく珍しい', 'ごく珍しい', '定番', 'よくある', 'ごく珍しい', '珍しい', 'やや珍しい']
+    assert LU.level_text({}) == 'ごく珍しいまで（既定）' and LU.level_text({'freq': '珍しい'}) == 'ごく珍しいまで'
+    assert LU.label(dict(LU.DEFAULT, freq='珍しい', rarity='珍しい'), short=True).endswith('珍しいまで')
+    assert '型の頻度はやや珍しいまで' in LU.label(dict(LU.DEFAULT, freq='珍しい', rarity='やや珍しい'))
+    for r, mn in (('やや珍しい', (4, 4)), ('珍しい', (3, 3)), (None, theme.RARE_MIN)):
+        fl = {'freq': '珍しい', **({'rarity': r} if r else {})}
+        assert theme.thresholds(_themes(512, library={'filters': fl})) == mn
+    assert theme.thresholds(_themes(512, library={'filters': {'rarity': 'やや珍しい'}})) == (5, 2)   # freq の無い rarity は効かない（normalize が付ける）
+
+
+def test_pick_extra(monkeypatch):
+    """くじの時だけ compose に --pick lottery・--wild・--rarity（曲の設定の段）。前の選び方なら何も足さない"""
+    monkeypatch.setattr(app_library, 'pick_state', lambda: {'mode': 'lottery', 'wild': 0.15})
+    a = app_library.pick_extra(None, {'library': dict(LU.DEFAULT, freq='珍しい', rarity='やや珍しい')})
+    assert a == ['--pick', 'lottery', '--wild', '0.15', '--rarity', 'やや珍しい']
+    assert app_library.pick_extra(None, {'library': None})[-1] == 'ごく珍しい'
+    assert app_library.pick_extra(None, {'library': dict(LU.DEFAULT, freq='定番')})[-1] == '定番'
+    monkeypatch.setattr(app_library, 'pick_state', lambda: {'mode': 'fit', 'wild': 0.1})
+    assert app_library.pick_extra(None, {'library': None}) == []
+
+
+def test_set_pick(tmp_path, monkeypatch):
+    """POST /api/library/pick: 設定に書く・値の確かめ"""
+    from automap import config
+    cfg = tmp_path / 'config.json'
+    cfg.write_text('{"x": 1}', encoding='utf-8')
+    monkeypatch.setenv('AUTOMAP_CONFIG', str(cfg))
+    monkeypatch.setattr(app_library, 'C', None)
+    assert app_library.set_pick({'mode': 'lottery', 'wild': 0.2}) == {'mode': 'lottery', 'wild': 0.2}
+    assert config.load(cfg)['type_pick'] == 'lottery' and config.load(cfg)['x'] == 1
+    for bad in ({'mode': 'zzz'}, {'mode': 'fit', 'wild': 0.9}, {'mode': 'fit', 'wild': 'a'}):
+        with pytest.raises(ValueError):
+            app_library.set_pick(bad)
+    assert app_library.set_pick({'mode': 'fit', 'wild': 0.1})['mode'] == 'fit'
+
+
+def test_pick_default_lottery(tmp_path, monkeypatch):
+    """くじに一本化（2026-11-17）: 設定に type_pick が無ければくじ・手で "fit" と書いた時だけ前の選び方・画面は外れの割合だけ送る（mode 無し＝今のまま）"""
+    from automap import config
+    cfg = tmp_path / 'config.json'
+    cfg.write_text('{}', encoding='utf-8')
+    monkeypatch.setenv('AUTOMAP_CONFIG', str(cfg))
+    monkeypatch.setattr(app_library, 'C', None)
+    assert app_library.pick_state() == {'mode': 'lottery', 'wild': 0.1}
+    assert app_library.set_pick({'wild': 0.25}) == {'mode': 'lottery', 'wild': 0.25}
+    cfg.write_text('{"type_pick": "fit"}', encoding='utf-8')
+    assert app_library.pick_state()['mode'] == 'fit'
+    assert app_library.set_pick({'wild': 0.2})['mode'] == 'fit' and config.load(cfg)['type_wild'] == 0.2
+
+
+def test_judge_few_themes():
+    """型が足りない時の知らせ（作り直しの前に了承を取る・2026-11-17）: 8 未満は作れない・段が効かない・静かな所が箱より少ない・60 未満"""
+    R = LU.library_db.RARITY
+    base = {'pick': 'lottery', 'counted': {'stars': [0, 8.5]}}
+    r = dict(base, themes=200, level='ごく珍しい', lot_levels=[40, 120, 150, 180, 200]); app_library._judge(r)
+    assert r['warns'] == [] and not r['block'] and r['ack']
+    r = dict(base, themes=76, level='やや珍しい', lot_levels=[31, 76, 76, 76, 115]); app_library._judge(r)   # 狭い範囲（2024〜25 年）
+    assert not r['block'] and len(r['warns']) == 1 and 'よくあるまで」と同じ' in r['warns'][0]
+    r = dict(base, themes=40, level='ごく珍しい', lot_levels=[5, 10, 20, 30, 40]); app_library._judge(r)
+    assert any('静かな所' in w and '10' in w for w in r['warns']) and any('40 と少ない' in w for w in r['warns'])
+    r = dict(base, themes=6, level='定番', lot_levels=[6, 9, 9, 9, 9]); app_library._judge(r)
+    assert r['block'] and r['warns'] == [] and '止まる' in r['warn']
+    r1, r2 = dict(base, themes=76, level='やや珍しい', lot_levels=[31, 76, 76, 76, 115]), dict(base, counted={'stars': [0, 5]}, themes=76, level='やや珍しい', lot_levels=[31, 76, 76, 76, 115])
+    app_library._judge(r1); app_library._judge(r2)
+    assert r1['ack'] != r2['ack']   # 設定を変えたら了承の鍵も変わる＝また聞く
+    assert R.index('よくある') == 1
+
+
 def test_compose_extra():
     """compose にはいつも --library（作業ファイルに library が無ければ新しい曲の既定＝前の今の型は除いた）"""
     for w in ({'ranges': []}, {'library': None}, {'library': LU.DEFAULT}):

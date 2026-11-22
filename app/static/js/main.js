@@ -218,7 +218,7 @@ function topbar() {
   const tag = document.createElement('div'); tag.id = 'dfTag'; tag.className = 'dfTag'; $('tl').appendChild(tag);
   $('play').onclick = () => player.toggle();
   STEM.forEach((st, i) => { const b = document.createElement('button'); b.className = 'stem'; b.style.setProperty('--c', `var(${st.c})`);
-    b.textContent = st.n; b.title = `キー ${i + 1}（Shift＋${i + 1} でこれだけ）`; b.onclick = () => { P.on[i] = !P.on[i]; player.applyOn(); }; $('stems').appendChild(b); });
+    b.textContent = st.n; b.title = `キー ${i + 1}（Shift＋${i + 1} でこれだけ）`; b.onclick = e => { if (e.shiftKey) P.on.forEach((_, j) => { P.on[j] = j === i; }); else P.on[i] = !P.on[i]; player.applyOn(); }; $('stems').appendChild(b); });
   $('zin').onclick = () => tl.zoomBy(1 / 1.5); $('zout').onclick = () => tl.zoomBy(1.5);
   $('undo').onclick = undo; $('redo').onclick = redo;
   $('gen').onclick = e => e.shiftKey ? generate(undefined, true) : askGenerate();   // 作り直す（聞く窓・Shift＋クリック＝聞かずに全部作り直す）
@@ -235,7 +235,7 @@ function topbar() {
     if (!confirm('アプリを終わります（サーバーを止めます）。よいですか？')) return;
     await saveWork(); P.au.forEach(a => a.pause());
     try { await api('POST', '/api/shutdown', {}); } catch (e) {}
-    document.body.innerHTML = '<div style="padding:3rem;font-size:1.3rem">アプリを終わりました。このタブを閉じてください。<br>また使う時は app\start.bat を起動します。</div>';
+    document.body.innerHTML = '<div style="padding:3rem;font-size:1.3rem">アプリを終わりました。このタブを閉じてください。<br>また使う時は AutoNotePlotter.exe（開発の環境は app\\start.bat）を起動します。</div>';
   };
   $('uiSize').value = String(UI.s); if (!$('uiSize').value) $('uiSize').value = '1.25';
   $('uiSize').onchange = e => { setUI(+e.target.value); layoutSizes(); };
@@ -272,9 +272,10 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') { player.seek(S.t - (e.shiftKey ? 1 : 5)); return; }
   if (e.key === 'ArrowRight') { player.seek(S.t + (e.shiftKey ? 1 : 5)); return; }
   if (e.key === 'Home') { player.seek(0); return; }
-  const n = ['1', '2', '3', '4'].indexOf(e.key);
+  // パートのキーはキーの場所（e.code）で見る＝Shift＋1 は e.key が「!」になり「これだけ」が効かなかった（2026-11-17）
+  const n = ['1', '2', '3', '4'].indexOf((e.code || '').replace(/^(Digit|Numpad)/, ''));
   if (n >= 0) { if (e.shiftKey) P.on.forEach((_, i) => { P.on[i] = i === n; }); else P.on[n] = !P.on[n]; player.applyOn(); }
-  if (e.key === '0') { P.on.fill(true); player.applyOn(); }
+  if (/^(Digit|Numpad)0$/.test(e.code || '') || e.key === '0') { P.on.fill(true); player.applyOn(); }
 });
 
 // ---- 欄の大きさ（右の欄の幅・3D の高さ。ドラッグで変えて覚えておく） ----
@@ -332,15 +333,25 @@ function splitters() {
 // 「作り直す」を押すと聞く窓（案 D・2026-11-03 利用者「『寄せない』のチェックは意味が分かりにくい」）: 「変えた所だけ作り直す」（前の譜面に
 // 寄せる＝いつも）か「全部作り直す」（寄せない）。指示の読み込み・全部外すの後（S.freshNext）は「全部」を選んだ状態にして訳を出す。
 // まだ結果のファイルが無い曲（初めて作る）は寄せる前の譜面が無いので聞かずに作る。Shift＋クリックは聞かずに全部。
-const ASK = {on: false, all: false};
+// 「変えた所だけ」でも曲の全部が変わる時（曲の全体の設定を変えた後・前の版が分からない＝サーバーが前の譜面に寄せない・versions.compose_extra）は、
+// 窓を開いてから保存して聞き直し（pending.wholeWhy）、窓の上に「今回は全部が変わる（訳）」を足す（2026-11-17）
+const ASK = {on: false, all: false, seq: 0};
 function hasResult() { const s = S.songs.find(q => q.song === S.song); return !!(s && s.app_exists); }
-function askGenerate() {
+async function askGenerate() {
   if (!S.file || $('gen').disabled) return;
   if (locked()) { emit('locked'); return; }   // 派生を見ている間は作り直さない（基準に戻ってから）
+  if (!(await library.ensureOk())) return;   // 型が足りない時は先に了承を取る（2026-11-17・同じ設定の間は聞かない）
   if (!hasResult()) { generate(); return; }
   ASK.on = true; ASK.all = !!S.freshNext;
-  $('genAskNote').textContent = S.freshNext ? 'おすすめは「全部作り直す」（指示を読み込んだ・全部外した後なので、入れ直した指示を前と同じに効かせる）' : '';
+  const seq = ++ASK.seq, fresh = S.freshNext ? 'おすすめは「全部作り直す」（指示を読み込んだ・全部外した後なので、入れ直した指示を前と同じに効かせる）' : '';
+  askNote('', fresh);
   markAsk(); $('genAsk').style.display = 'flex'; (ASK.all ? $('genAskAll') : $('genAskPart')).focus();
+  saveWork().then(() => pending.wholeWhy()).then(why => { if (ASK.on && seq === ASK.seq && why) askNote(why, fresh); }).catch(() => {});
+}
+function askNote(why, fresh) {   // 聞く窓の上の注意（行ごと）
+  const box = $('genAskNote'); box.textContent = '';
+  [why && `今回は「変えた所だけ」を選んでも曲の全部が変わる（前の譜面に寄せない）: ${why}`, fresh].filter(Boolean).forEach(t => {
+    const d = document.createElement('div'); d.textContent = t; box.appendChild(d); });
 }
 function markAsk() { $('genAskPart').classList.toggle('on', !ASK.all); $('genAskAll').classList.toggle('on', ASK.all); }
 function closeAsk() { ASK.on = false; $('genAsk').style.display = 'none'; }
@@ -380,6 +391,7 @@ function genProgress(sec, est, line) {
 async function generate(only, fresh = false) {   // only＝[拍の始まり, 終わり]: 選んだ区間だけ作り直す（外は今の譜面のまま）
   if (!S.file || $('gen').disabled) return;
   if (locked()) { emit('locked'); return; }
+  if (!(await library.ensureOk({what: only ? '区間を作り直す' : '作り直す'}))) return;   // 型が足りない時の了承（聞いた後は同じ設定なら素通り）
   await saveWork();
   const how = fresh ? '（前の譜面に寄せない）' : '';
   $('gen').disabled = true; $('genState').textContent = (only ? '選んだ区間だけ作り直している…' : '作り直している…') + how;
@@ -520,8 +532,9 @@ function showReport(title, html) { $('repTitle').textContent = title; $('repBody
     if (other) { await openSong(other.song); out.push(look('切り替えた曲')); }
     document.title = out.join(' ／ '); const el = document.createElement('pre'); el.id = 'cktestOut'; el.textContent = out.join(' ／ '); document.body.appendChild(el);
   }
-  if (location.hash.startsWith('#asktest') && S.D) {   // 作り直す時に聞く窓（=fresh で指示を読み込んだ後のおすすめ）
+  if (location.hash.startsWith('#asktest') && S.D) {   // 作り直す時に聞く窓（=fresh で指示を読み込んだ後のおすすめ・=lib で曲の全体の設定を変えた時の注意＝作り物の訳）
     if (location.hash.includes('=fresh')) S.freshNext = true;
+    if (location.hash.includes('=lib')) pending.wholeTest('曲の全体の設定（ライブラリ）を変えた');
     askGenerate();
   }
   if (location.hash.startsWith('#pastetest')) {   // カバー画像の貼り付け（作り物の画像）→ document.title と #pastetestOut

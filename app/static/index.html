@@ -63,7 +63,7 @@
     <select id="song" title="曲" hidden></select><button id="songBtn" class="songBtn" title="曲を選ぶ（Ctrl+O）" aria-haspopup="dialog"><span class="songBtnName"></span><span class="songBtnCaret">▾</span></button><button id="importBtn" title="新しい曲を取り込む（音を分ける・曲の解析・最初の譜面）">＋ 曲を取り込む</button>
     <button id="libBtn" title="この曲の型のライブラリ（出どころ・★の帯・年・型の頻度と難しさ）">ライブラリ</button>
     <button id="expandBtn" title="今の譜面（基準）をどの難易度に置くか・上と下の難易度をいくつ作るかを決めて、派生の難易度を作る">難易度を展開</button>
-    <label id="viewBox" class="sub viewBox" title="帯「作った譜面」・3D・★に出す難易度（基準＝意思入れで作り直す難易度・派生＝「難易度を展開」で基準から作った難易度）。派生を見ている間も、指示・作り直し・別の案・区間の点検は基準に効く">見る
+    <label id="viewBox" class="sub viewBox" title="帯「作った譜面」・3D・★に出す難易度（基準＝意思入れで作り直す難易度・派生＝「難易度を展開」で基準から作った難易度）。派生を見ている間は編集できない（指示・作り直す・別の案・ライブラリ・履歴・元に戻すは基準に戻ってから）。区間の点検は基準の譜面で数える">見る
       <select id="viewDiff"></select></label>
     <span id="viewNote" class="sub viewNote"></span>
     <span id="starInfo" class="sub" title="作った譜面の★（nlm-rating の近似）"></span><!-- preview.js が 3D へ移す -->
@@ -76,7 +76,7 @@
   <span id="genState" class="sub"></span><!-- 作り直しの進み具合: 空いている幅いっぱい（狭いと省略・全文は title）＝字が出ても上の列が折り返さない -->
   <div class="grp right"><button id="gen" class="main" title="意思入れを効かせて譜面を作り直す（多くは数秒〜数十秒）。押すと「変えた所だけ」か「全部」かを聞く。Shift＋クリック＝聞かずに全部作り直す">作り直す</button>
     <button id="histBtn" title="作り直した履歴（前の版に戻す）">履歴</button>
-    <button id="nlm" title="結果のファイルを NLM で開く">NLM で開く</button><button id="replayBtn" title="この曲を遊んだリプレイ（BeatLeader）を BL のリプレイアプリで見る（遊んだ時の譜面で開く）">リプレイ</button><button id="bsExportBtn" title="この曲を Beat Saber で遊べる形にして、曲のフォルダに書き出す（プレイリストにも入れられる）">Beat Saber に書き出す</button><button id="setupBtn" title="準備と設定（作業の場所・音を分ける部品・NLM の場所）">準備と設定</button><button id="quit" title="アプリを終わる（サーバーを止める）">終わる</button></div>
+    <button id="nlm" title="結果のファイルを NLM で開く">NLM で開く</button><button id="replayBtn" title="この曲を遊んだリプレイ（BeatLeader）を BL のリプレイアプリで見る（遊んだ時の譜面で開く）">リプレイ</button><button id="bsExportBtn" title="この曲を Beat Saber で遊べる形にして、曲のフォルダに書き出す（プレイリストにも入れられる）">Beat Saber に書き出す</button><button id="setupBtn" title="準備と設定（作業フォルダ・音を分ける部品・★を測る部品・型のライブラリ・NLM の場所）">準備と設定</button><button id="quit" title="アプリを終わる（サーバーを止める）">終わる</button></div>
 </header>
 <main id="main">
   <section id="tl">
@@ -100,12 +100,14 @@
   </aside>
 </main>
 <footer id="foot"><span id="status"></span><label class="sub">表示の大きさ <select id="uiSize"><option value="1">100%</option><option value="1.15">115%</option>
-  <option value="1.25">125%</option><option value="1.4">140%</option><option value="1.6">160%</option></select></label><span class="sub">ホイール＝前後・Ctrl＋ホイール＝拡大縮小・Shift＋ホイール＝帯を上下・ドラッグ＝区間を選ぶ・Space＝再生・Ctrl+Z／Y＝元に戻す／やり直す</span></footer>
+  <option value="1.25">125%</option><option value="1.4">140%</option><option value="1.6">160%</option></select></label><span class="sub footHelp"
+    title="ホイール＝曲の中を前後に動く・Ctrl＋ホイール＝拡大縮小・Shift＋ホイール＝帯を上下に・帯の上をドラッグ＝区間を選ぶ（小節の頭にそろう。Alt を押しながら＝拍の頭にそろえる・Shift を押しながら＝今の選びに足す）・←→＝5 秒戻る／進む（Shift で 1 秒）・Home＝曲の頭・Space＝再生／停止・Ctrl+Z／Y＝元に戻す／やり直す"
+    >ホイール＝前後・Ctrl＋ホイール＝拡大縮小・Shift＋ホイール＝帯を上下・ドラッグ＝区間を選ぶ（Alt で拍の頭に・Shift で足す）・←→＝5 秒（Shift で 1 秒）・Space＝再生・Ctrl+Z／Y＝元に戻す／やり直す</span></footer>
 <div id="ctx" class="ctx"></div>
 <div id="genAsk" class="modal genAsk"><div class="genAskCard">
   <div class="genAskHead"><b>譜面を作り直す</b><span class="sub">どこまで作り直すか</span></div>
   <div id="genAskNote" class="genAskNote"></div>
-  <button id="genAskPart" class="genAskBtn"><b>変えた所だけ作り直す</b><span>指示を変えた区間とつなぎ目だけが変わる。指示を変えていない所は今の譜面に寄せる（いつもはこれ）</span></button>
+  <button id="genAskPart" class="genAskBtn"><b>変えた所だけ作り直す</b><span>指示を変えた区間とつなぎ目だけが変わる。指示を変えていない所は今の譜面に寄せる（いつもはこれ）。ただし、ライブラリなど曲の全体の設定を変えた後と、前の版が分からない時（履歴が無い等）は全部が変わる</span></button>
   <button id="genAskAll" class="genAskBtn"><b>全部作り直す</b><span>今の譜面に寄せずに、曲の全部を新しく作る（指示を変えていない所も変わる・作り方を直した後に今の曲へ効かせる時）。NLM で直したクリップ・「固定」・自分のクリップは残る</span></button>
   <div class="genAskFoot"><span class="sub">Enter＝選んでいる方・Esc＝やめる</span><button id="genAskNo">やめる</button></div>
 </div></div>

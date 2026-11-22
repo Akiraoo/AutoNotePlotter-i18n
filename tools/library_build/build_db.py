@@ -47,12 +47,12 @@ CREATE TABLE maps (
   id INTEGER PRIMARY KEY, place TEXT, folder TEXT, ord INTEGER, hash TEXT, key TEXT,
   ranked INTEGER, on_beatsaver INTEGER, song TEXT, sub TEXT, artist TEXT, level_author TEXT, mappers TEXT,
   uploaded TEXT, year INTEGER, bpm REAL, duration REAL, upvotes INTEGER, downvotes INTEGER, score REAL, curated INTEGER,
-  v4 INTEGER, err TEXT, own INTEGER);
+  v4 INTEGER, err TEXT, own INTEGER, ss_ranked INTEGER);
 CREATE TABLE diffs (
   id INTEGER PRIMARY KEY, map_id INTEGER, pos INTEGER, characteristic TEXT, difficulty TEXT, filename TEXT, missing INTEGER,
   mods INTEGER, version TEXT, bpm_change INTEGER, notes INTEGER, bombs INTEGER, arcs INTEGER, chains INTEGER, njs REAL, nps REAL,
   bl_ranked INTEGER, stars REAL, star_approx INTEGER, pass REAL, tech REAL, acc REAL, ranked_time INTEGER,
-  err TEXT, xerr TEXT, stats TEXT);
+  err TEXT, xerr TEXT, stats TEXT, ss_ranked INTEGER);
 CREATE TABLE swings (diff_id INTEGER, hand INTEGER, data BLOB, PRIMARY KEY (diff_id, hand));
 CREATE TABLE patterns (
   id INTEGER PRIMARY KEY, kind TEXT, key TEXT, n INTEGER, cells INTEGER, move REAL, row REAL, diag REAL, width INTEGER,
@@ -371,6 +371,20 @@ def own_table(root, db=None, own_patterns=None, hints=None):
     return rows
 
 
+def ss_lists(root):
+    """ScoreSaber のランク譜面（docs/ライブラリ仕様.md 6.13・2026-11-16 利用者「全部入れる」）→ ({版の hash: {Standard の難易度}}, 除く [(hash, 難易度)])。
+    除く物は <置き場>/ss/exclude.json（BL の基準の判定で BL のどの譜面よりも無理な配置が多い物・BL のランク譜面の別の版）。
+    印（diffs.ss_ranked）は BL のランクでない難易度だけに付ける（BL のランクの難易度は BL の物として数える）。一覧が無ければ空"""
+    idx = (C.read_json(root / 'ss' / '_ranked.json') or {}).get('hashes', {})
+    skip = {(x['hash'], x['difficulty']) for x in (C.read_json(root / 'ss' / 'exclude.json') or {}).get('diffs', [])}
+    out = {}
+    for h, rows in idx.items():
+        ds = {r[1] for r in rows if r[0] == 'Standard' and (h, r[1]) not in skip}
+        if ds:
+            out[h] = ds
+    return out, skip
+
+
 def build(root, db, jobs=8, local=True, log=print, own_patterns=None, hints=None):
     """own_patterns＝自分で書き出した手元の譜面のフォルダ名の型（省略は app/config.local.json の library_own）・
     hints＝自分で書き出した譜面の手がかり（own_hints の答え・省略は設定の場所から集める）"""
@@ -380,6 +394,7 @@ def build(root, db, jobs=8, local=True, log=print, own_patterns=None, hints=None
     maps = gather(root, local)
     log(f'譜面 {len(maps)}（手元 {sum(m["place"] == "local" for m in maps)}・取った物 {sum(m["place"] == "raw" for m in maps)}）を読む')
     ranked = (C.read_json(root / 'bl' / '_ranked.json') or {}).get('hashes', {})
+    ss_ranked, ss_skip = ss_lists(root)
     hashes = C.read_json(root / 'meta' / '_hashes.json') or {}
     tmp = Path(str(db) + '.building')
     tmp.parent.mkdir(parents=True, exist_ok=True)
@@ -434,15 +449,16 @@ def build(root, db, jobs=8, local=True, log=print, own_patterns=None, hints=None
                 n_own += 1
                 own_by.update(reasons)
                 own_maps.append([m['folder'], reasons])
+            ssd = ss_ranked.get(m['hash']) or set()   # この版の ScoreSaber のランクの難易度（除く物を除いた後）
             cur = con.execute(
                 'INSERT INTO maps (place, folder, ord, hash, key, ranked, on_beatsaver, song, sub, artist, level_author, mappers, uploaded, '
-                'year, bpm, duration, upvotes, downvotes, score, curated, v4, err, own) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                'year, bpm, duration, upvotes, downvotes, score, curated, v4, err, own, ss_ranked) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                 (m['place'], m['folder'], m['ord'], m['hash'], (meta or {}).get('id', m['key'] or '').lower() or None,
                  int(m['hash'] in ranked), int(meta is not None), md.get('songName') or inf.get('songName'),
                  md.get('songSubName') or inf.get('songSubName'), md.get('songAuthorName') or inf.get('songAuthorName'), la,
                  json.dumps(names, ensure_ascii=False), up, int(up[:4]) if up else None, r['bpm'], md.get('duration'),
                  st.get('upvotes'), st.get('downvotes'), st.get('score'), int(bool((meta or {}).get('curatedAt'))), r['v4'], r['err'],
-                 int(bool(reasons))))
+                 int(bool(reasons)), int(bool(ssd))))
             map_id = cur.lastrowid
             n_err += bool(r['err'])
             n_v4 += r['v4']
@@ -466,13 +482,14 @@ def build(root, db, jobs=8, local=True, log=print, own_patterns=None, hints=None
                 stats = d.get('stats')
                 cur = con.execute(
                     'INSERT INTO diffs (map_id, pos, characteristic, difficulty, filename, missing, mods, version, bpm_change, notes, bombs, '
-                    'arcs, chains, njs, nps, bl_ranked, stars, star_approx, pass, tech, acc, ranked_time, err, xerr, stats) '
-                    'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                    'arcs, chains, njs, nps, bl_ranked, stars, star_approx, pass, tech, acc, ranked_time, err, xerr, stats, ss_ranked) '
+                    'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                     (map_id, d['pos'], 'Standard', d['rank'], d['file'], d['missing'], d['mods'], d.get('version'), d.get('bpmch'),
                      d.get('notes'), d.get('bombs'), d.get('arcs'), d.get('chains'), d.get('njs'), (stats or {}).get('nps'),
                      int(b is not None), src.get('stars'), int(a is not None) if src else None,
                      src.get('passRating', src.get('pass')), src.get('techRating', src.get('tech')), src.get('accRating', src.get('acc')),
-                     (b or {}).get('rankedTime'), d['err'], d['xerr'], json.dumps(stats) if stats else None))
+                     (b or {}).get('rankedTime'), d['err'], d['xerr'], json.dumps(stats) if stats else None,
+                     int(b is None and d['rank'] in ssd)))
                 diff_id = cur.lastrowid
                 n_diff += 1
                 for h, sw in enumerate(d.get('swings') or []):
@@ -499,6 +516,8 @@ def build(root, db, jobs=8, local=True, log=print, own_patterns=None, hints=None
             'maps': len(maps), 'diffs': n_diff, 'map_errors': n_err, 'v4': n_v4, 'own': n_own, 'own_patterns': own_patterns,
             'own_by': {k: own_by[k] for k in OWN_KINDS if own_by[k]}, 'own_maps': own_maps, 'own_read': hints.get('read'),
             'bl_list_at': (C.read_json(root / 'bl' / '_ranked.json') or {}).get('fetched_at'), 'approx_versions': dict(approx_ver),
+            'ss_list_at': (C.read_json(root / 'ss' / '_ranked.json') or {}).get('fetched_at'), 'ss_excluded': len(ss_skip),
+            'ss_diffs': con.execute('SELECT COUNT(*) FROM diffs WHERE ss_ranked = 1').fetchone()[0],
             'patterns': dict(con.execute('SELECT kind, COUNT(*) FROM patterns GROUP BY kind').fetchall())}
     con.executemany('INSERT INTO info VALUES (?,?)', [(k, json.dumps(v, ensure_ascii=False)) for k, v in info.items()])
     con.commit()

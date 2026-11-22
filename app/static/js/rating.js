@@ -33,7 +33,8 @@ function render() {
   if (!r) return;
   if (r.state === 'unavailable') { show('★ —', '★を測れない: ' + r.error, 'na'); return; }
   if (!r.ok) { show('★ ?', '★を測れなかった: ' + (r.error || ''), 'bad'); return; }
-  if (r.skipped || r.stars == null) { show('★ —', `★を測れない（${r.skipped || '答えが無い'}・ノーツ ${r.notes}。20 個より少ないと測れない）`, 'na'); return; }
+  if (r.skipped || r.stars == null) {   // 「20 個より少ない」は nlm-rating の tooFewNotes の時だけ（前は理由が別でも付いた）
+    show('★ —', r.skipped === 'tooFewNotes' ? `★を測れない（ノーツが 20 個より少ない・ノーツ ${r.notes}）` : `★を測れない（${r.skipped || '答えが無い'}・ノーツ ${r.notes}）`, 'na'); return; }
   const der = r.view_diff && S.D && r.view_diff !== S.D.base ? r.view_diff : null;   // 派生の★
   const lib = der ? null : libStars();
   let cls = '', where = '';

@@ -103,16 +103,42 @@ def test_check_resolves_auto(fake_db):
     assert not own3 and f3['sources'] == ['ranked'] and shown3['years'] == 'auto' and '時期自動' in CH._label(shown3, own3)
 
 
+def test_expand_plan_lottery_counts_with_the_song_period(fake_db, monkeypatch):
+    """展開の既定（くじ・2026-11-18）: derive に数えさせる絞り込みのどれも、この曲の時期（compose と同じ決まり）に置き換えてから
+    数える（view）＝1 回だけ呼ぶ。派生の型の範囲は時期を自動のまま・説明はその曲の時期"""
+    from automap import derive
+    got = []
+    by_stars = {6: {2018: 40, 2019: 5, 2020: 100, 2021: 90, 2022: 70, 2023: 30}}
+    monkeypatch.setattr(LU, 'year_counts', lambda f, db=None: dict(by_stars.get((f.get('stars') or [0, 8])[1], COUNTS)))
+    monkeypatch.setattr(AL, 'pick_state', lambda: {'mode': 'lottery', 'wild': 0.1})
+    AL._CACHE.clear()
+
+    def fake_plan(b, t, lib, step=None, pick='fit', view=None):
+        got.append((dict(lib), pick, view))
+        return {'ratio': 0.9, 'library': dict(lib, stars=[0, 6]), 'note': '量・型', 'lib_note': '型は★〜6'}
+    monkeypatch.setattr(derive, 'default_plan', fake_plan)
+    XP._PLANS.clear()
+    r = XP.default_plan('ExpertPlus', 'Expert', dict(AUTO_F), step=10, song='桃源郷')
+    t_years = LU.auto_years(dict(AUTO_F, stars=[0, 6]), '桃源郷', AL.SEED, counts=by_stars[6], center_counts=COUNTS)
+    assert len(got) == 1 and got[0][1] == 'lottery' and 'years' not in got[0][0]
+    v = got[0][2](dict(got[0][0], stars=[0, 6]))   # 数える絞り込み＝その帯でのこの曲の時期
+    assert v['year_set'] == t_years and 'auto_years' not in v
+    assert r['library']['years'] == 'auto' and r['library']['stars'] == [0, 6] and r['auto_years'] == t_years
+    assert f'この★の帯で {LU.years_text(t_years)} 年' in r['note'] and r['short'].endswith(f'時期自動（{LU.years_text(t_years, True)}）')
+    XP._PLANS.clear()
+
+
 def test_expand_plan_keeps_auto(fake_db, monkeypatch):
-    """展開の既定: 年を絞らずに派生の★の帯を決め、その帯でのこの曲の時期でもう一度 derive に数えさせる。派生の型の範囲は時期を
+    """展開の既定（前の選び方）: 年を絞らずに派生の★の帯を決め、その帯でのこの曲の時期でもう一度 derive に数えさせる。派生の型の範囲は時期を
     自動のまま（compose が派生の絞り込みで置き換える）。説明はその曲の時期（compose と同じ）"""
     from automap import derive
     got = []
     by_stars = {6: {2018: 40, 2019: 5, 2020: 100, 2021: 90, 2022: 70, 2023: 30}}   # ★〜6 は年ごとの曲の数が違う＝時期も変わり得る
     monkeypatch.setattr(LU, 'year_counts', lambda f, db=None: dict(by_stars.get((f.get('stars') or [0, 8])[1], COUNTS)))
+    monkeypatch.setattr(AL, 'pick_state', lambda: {'mode': 'fit', 'wild': 0.1})
     AL._CACHE.clear()
 
-    def fake_plan(b, t, lib, step=None):
+    def fake_plan(b, t, lib, step=None, pick='fit', view=None):
         got.append(dict(lib))
         return {'ratio': 0.9, 'library': dict(lib, stars=[0, 6]), 'note': '量・型', 'lib_note': '型は★〜6'}
     monkeypatch.setattr(derive, 'default_plan', fake_plan)
