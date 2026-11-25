@@ -678,6 +678,14 @@ Shift を押しながら「作り直す」を押すと、聞かずに全部作�
 - 書き出せない時は、窓に理由が出ます。「この譜面は NLM で書き出してください」と出た時は、NLM で開いて NLM から書き出してください
   （NLM のカバー画像の補正など、このアプリが写していない機能が入っています）。
 
+### BeatSaver に上げる時
+
+書き出した譜面の Info.dat には、このアプリで作った印（`_customData._editors` に `Auto Note Plotter` と版）が入ります。
+
+- BeatSaver に上げる時は、BeatSaver の決まり（[Content Policy](https://beatsaver.com/policy/tos)）に従って申告してください。このアプリで作った譜面は、
+  アップロード画面で「BeatSage or another AI mapping tool was used to create this map」の方を選びます（もう片方は「I made this map myself with no AI assistance」）。
+- 自動で作った譜面は、BeatSaver の判断で 90 日たつと消されることがあります（Content Policy）。
+
 ---
 
 ## 10. 遊んだリプレイを見る

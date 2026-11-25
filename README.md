@@ -30,9 +30,15 @@ Beat Saber への書き出しまでを、画像付きで順番に説明してい
 ★の値は BeatLeader の公開されている計算からの近似、型のライブラリは BeatLeader・ScoreSaber の公開されているランク譜面から集めた物で、
 BeatLeader・ScoreSaber・BeatSaver の公式の道具ではありません。
 
-> **English**: Auto Note Plotter is a free Windows app that generates Beat Saber maps from a song without AI models — note placement comes
-> from patterns collected from BeatLeader and ScoreSaber ranked maps, plus rules and scoring. You set per-section intentions and regenerate; maps export
-> straight to Beat Saber or open in Non-Linear Mapper. The app and its docs are in Japanese for now.
+書き出した譜面の Info.dat には、このアプリで作った印（`_customData._editors`）が入ります。BeatSaver に上げる時は、BeatSaver の決まり
+（[Content Policy](https://beatsaver.com/policy/tos)）に従って申告してください（アップロード画面で「BeatSage or another AI mapping tool was used to create this map」を選ぶ）。
+
+> **English**: Auto Note Plotter is a free Windows app that generates Beat Saber maps from a song. Note placement uses no AI models — it combines
+> patterns collected from BeatLeader and ScoreSaber ranked maps with rules and scoring. Pretrained models are used only to split the audio into stems
+> (Demucs) and inside the star-rating estimate (BeatLeader's own calculation); neither places notes. You set per-section intentions and regenerate;
+> maps export straight to Beat Saber or open in Non-Linear Mapper. Exported maps carry an ANP editor tag in Info.dat (`_customData._editors`).
+> When uploading to BeatSaver, please follow [BeatSaver's rules](https://beatsaver.com/policy/tos) and choose
+> "BeatSage or another AI mapping tool was used to create this map" on the upload page. The app and its docs are in Japanese for now.
 
 ## ダウンロード
 
