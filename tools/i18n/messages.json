@@ -14845,5 +14845,1097 @@
   "zh-Hans": "全面重新翻译了中文（简体中文・繁体中文）",
   "zh-Hant": "全面重新翻譯了中文（簡體中文・繁體中文）",
   "src": "py:version.py"
+ },
+ {
+  "ja": "この音源の形式（m4a など）は ffmpeg が要ります（\"winget install Gyan.FFmpeg\" でインストールしてアプリを起動し直すか、flac・wav・mp3・ogg の音源で取り込み直してください）",
+  "en": "This audio format (m4a, etc.) needs ffmpeg (install it with \"winget install Gyan.FFmpeg\" and restart the app, or re-import with flac, wav, mp3 or ogg audio)",
+  "src": "bsexport.js",
+  "zh-Hans": "此音频格式（如 m4a）需要 ffmpeg（请用 \"winget install Gyan.FFmpeg\" 安装并重新启动应用，或改用 flac・wav・mp3・ogg 的音频重新导入）",
+  "zh-Hant": "此音訊格式（如 m4a）需要 ffmpeg（請用 \"winget install Gyan.FFmpeg\" 安裝並重新啟動應用程式，或改用 flac・wav・mp3・ogg 的音訊重新匯入）"
+ },
+ {
+  "ja": "プレイリストのフォルダ: {0}（同じフォルダ名で書き出し直した時は、プレイリストの中の前の行を置き換えます）",
+  "en": "Playlist folder: {0} (when exported again with the same folder name, its previous entry in the playlist is replaced)",
+  "src": "bsexport.js",
+  "zh-Hans": "播放列表文件夹：{0}（使用相同文件夹名重新导出时，会替换播放列表中之前的那一行）",
+  "zh-Hant": "播放清單資料夾：{0}（使用相同資料夾名重新匯出時，會替換播放清單中之前的那一行）"
+ },
+ {
+  "ja": "　※フォルダ名に使えるのは英数字と空白・- _ . ( ) [ ] & ' ! + , だけです（NLM と同じ決まり）。使えない字は落とします",
+  "en": "  ※ Folder names can only use letters, digits, spaces and - _ . ( ) [ ] & ' ! + , (same rule as NLM). Other characters are dropped",
+  "src": "bsexport.js",
+  "zh-Hans": "　※文件夹名只能使用英文字母、数字和空格・- _ . ( ) [ ] & ' ! + ,（与 NLM 规则相同）。无法使用的字符会被去除",
+  "zh-Hant": "　※資料夾名稱只能使用英文字母、數字和空格・- _ . ( ) [ ] & ' ! + ,（與 NLM 規則相同）。無法使用的字元會被移除"
+ },
+ {
+  "ja": "・このアプリで書き出した譜面",
+  "en": " · a map exported by this app",
+  "src": "bsexport.js",
+  "zh-Hans": "・此应用导出的谱面",
+  "zh-Hant": "・此應用程式匯出的譜面"
+ },
+ {
+  "ja": "（中は「{0}」{1}{2}）",
+  "en": " (contains \"{0}\"{1}{2})",
+  "src": "bsexport.js",
+  "zh-Hans": "（其中为“{0}”{1}{2}）",
+  "zh-Hant": "（其中為「{0}」{1}{2}）"
+ },
+ {
+  "ja": "同じ名前のフォルダがあります{0}。ほかの譜面なら上書きされます。",
+  "en": "A folder with the same name already exists{0}. If it is a different map, it will be overwritten.",
+  "src": "bsexport.js",
+  "zh-Hans": "存在同名文件夹{0}。如果是其他谱面，会被覆盖。",
+  "zh-Hant": "存在同名資料夾{0}。如果是其他譜面，會被覆蓋。"
+ },
+ {
+  "ja": "データベースを使えない（人の譜面との近さは出せない）",
+  "en": "Database unavailable (closeness to human maps cannot be shown)",
+  "src": "check.js",
+  "zh-Hans": "无法使用数据库（无法显示与他人谱面的接近程度）",
+  "zh-Hant": "無法使用資料庫（無法顯示與他人譜面的接近程度）"
+ },
+ {
+  "ja": "今の刻みを既定にする（設定に書く・次に開いた時もこの刻み）",
+  "en": "Make the current step the default (saved in the settings; used next time too)",
+  "src": "expand.js",
+  "zh-Hans": "将当前刻度设为默认（写入设置・下次打开时仍使用此刻度）",
+  "zh-Hant": "將目前刻度設為預設（寫入設定・下次開啟時仍使用此刻度）"
+ },
+ {
+  "ja": "派生の量の既定の刻みを {0}% にした（設定に保存）",
+  "en": "Default step for derived amounts set to {0}% (saved in the settings)",
+  "src": "expand.js",
+  "zh-Hans": "派生数量的默认刻度已设为 {0}%（保存到设置）",
+  "zh-Hant": "衍生數量的預設刻度已設為 {0}%（儲存到設定）"
+ },
+ {
+  "ja": " のまま（NJS は NLM で直した値ならそのまま・ほかは 3D で決めた値か★・BPM・難易度の式で書き直す）。",
+  "en": " (NJS: kept if it was edited in NLM; otherwise rewritten from the value set in 3D or from the ★/BPM/difficulty formula).",
+  "src": "expand.js",
+  "zh-Hans": " 保持原样（NJS 如果是在 NLM 中修正的值则保持原样・其他则用 3D 中确定的值或★・BPM・难度公式重写）。",
+  "zh-Hant": " 保持原樣（NJS 如果是在 NLM 中修正的值則保持原樣・其他則用 3D 中確定的值或★・BPM・難度公式重寫）。"
+ },
+ {
+  "ja": " へ置き直す（クリップ・ライト・NJS・書き出す印ごと。アプリが書いた NJS は置いた先の難易度の式で書き直す）。",
+  "en": " (with clips, lights, NJS and export marks. NJS written by the app is rewritten with the target difficulty's formula).",
+  "src": "expand.js",
+  "zh-Hans": " 重新放置到（连同片段・灯光・NJS・导出标记一起。应用写入的 NJS 会用放置目标难度的公式重写）。",
+  "zh-Hant": " 重新放置到（連同片段・燈光・NJS・匯出標記一起。應用程式寫入的 NJS 會用放置目標難度的公式重寫）。"
+ },
+ {
+  "ja": "やや珍しい",
+  "en": "Somewhat rare",
+  "src": "expand.js",
+  "zh-Hans": "稍稀有",
+  "zh-Hant": "稍稀有"
+ },
+ {
+  "ja": "ごく珍しい",
+  "en": "Very rare",
+  "src": "expand.js",
+  "zh-Hans": "极稀有",
+  "zh-Hant": "極稀有"
+ },
+ {
+  "ja": "多くの曲に出る型だけ",
+  "en": "Only patterns found in many songs",
+  "src": "expand.js",
+  "zh-Hans": "仅出现在许多歌曲中的型",
+  "zh-Hant": "僅出現在許多歌曲中的型"
+ },
+ {
+  "ja": "4 曲以上",
+  "en": "4+ songs",
+  "src": "expand.js",
+  "zh-Hans": "4 首以上",
+  "zh-Hant": "4 首以上"
+ },
+ {
+  "ja": "3 曲以上",
+  "en": "3+ songs",
+  "src": "expand.js",
+  "zh-Hans": "3 首以上",
+  "zh-Hant": "3 首以上"
+ },
+ {
+  "ja": "2 曲以上の全部・既定",
+  "en": "All in 2+ songs · default",
+  "src": "expand.js",
+  "zh-Hans": "2 首以上的全部・默认",
+  "zh-Hant": "2 首以上的全部・預設"
+ },
+ {
+  "ja": "この曲で初めて開いた時・基準の置き場所を変えた時は数秒（2 回目からはすぐ）",
+  "en": "Takes a few seconds the first time for this song or when the base position changes (instant afterwards)",
+  "src": "expand.js",
+  "zh-Hans": "在此歌曲中首次打开时・更改基准存放位置时需要数秒（第 2 次起立即完成）",
+  "zh-Hant": "在此歌曲中首次開啟時・變更基準存放位置時需要數秒（第 2 次起立即完成）"
+ },
+ {
+  "ja": "全部の回を1拍前へずらす（長さはそのまま）",
+  "en": "Move all occurrences 1 beat earlier (length unchanged)",
+  "src": "hooks.js",
+  "zh-Hans": "将所有轮次向前移动 1 拍（长度不变）",
+  "zh-Hant": "將所有輪次向前移動 1 拍（長度不變）"
+ },
+ {
+  "ja": "全部の回を1拍後ろへずらす（長さはそのまま）",
+  "en": "Move all occurrences 1 beat later (length unchanged)",
+  "src": "hooks.js",
+  "zh-Hans": "将所有轮次向后移动 1 拍（长度不变）",
+  "zh-Hant": "將所有輪次向後移動 1 拍（長度不變）"
+ },
+ {
+  "ja": "音源のファイルの場所（flac・wav・mp3・ogg・opus・aiff・m4a・aac・wma）",
+  "en": "Audio file location (flac, wav, mp3, ogg, opus, aiff, m4a, aac, wma)",
+  "src": "importer.js",
+  "zh-Hans": "音频文件位置（flac・wav・mp3・ogg・opus・aiff・m4a・aac・wma）",
+  "zh-Hant": "音訊檔案位置（flac・wav・mp3・ogg・opus・aiff・m4a・aac・wma）"
+ },
+ {
+  "ja": "書いた場所の音源を読む",
+  "en": "Read the audio at the entered location",
+  "src": "importer.js",
+  "zh-Hans": "读取所写位置的音频",
+  "zh-Hant": "讀取所寫位置的音訊"
+ },
+ {
+  "ja": "「選ぶ…」でファイルの窓が開く（後ろに隠れたらタスクバーを見る）。場所を貼り付けて「読む」でもよい（エクスプローラーの「パスのコピー」）。 m4a・aac・wma を読むには ffmpeg が要る（無ければ flac・wav・mp3 などに変えてから）。",
+  "en": "\"Choose…\" opens a file dialog (if it hides behind, check the taskbar). You can also paste a path and press \"Read\" (Explorer's \"Copy as path\"). m4a, aac and wma need ffmpeg (otherwise convert to flac, wav, mp3, etc. first).",
+  "src": "importer.js",
+  "zh-Hans": "点击“选择…”会打开文件窗口（如果被遮住，请查看任务栏）。也可以粘贴位置后点击“读取”（资源管理器的“复制路径”）。读取 m4a・aac・wma 需要 ffmpeg（如果没有，请先转换为 flac・wav・mp3 等）。",
+  "zh-Hant": "點選「選擇…」會開啟檔案視窗（如果被遮住，請查看工作列）。也可以貼上位置後點選「讀取」（檔案總管的「複製路徑」）。讀取 m4a・aac・wma 需要 ffmpeg（如果沒有，請先轉換為 flac・wav・mp3 等）。"
+ },
+ {
+  "ja": "音源の場所を書くか「選ぶ…」",
+  "en": "Enter the audio location or press \"Choose…\"",
+  "src": "importer.js",
+  "zh-Hans": "填写音频位置或“选择…”",
+  "zh-Hant": "填寫音訊位置或「選擇…」"
+ },
+ {
+  "ja": "GPU 版 1 分・CPU 版 5 分",
+  "en": "GPU 1 min · CPU 5 min",
+  "src": "importer.js",
+  "zh-Hans": "GPU 版 1 分钟・CPU 版 5 分钟",
+  "zh-Hant": "GPU 版 1 分鐘・CPU 版 5 分鐘"
+ },
+ {
+  "ja": "曲の解析も同時に",
+  "en": "song analysis runs at the same time",
+  "src": "importer.js",
+  "zh-Hans": "同时进行歌曲解析",
+  "zh-Hant": "同時進行歌曲解析"
+ },
+ {
+  "ja": "1 分",
+  "en": "1 min",
+  "src": "importer.js",
+  "zh-Hans": "1 分钟",
+  "zh-Hant": "1 分鐘"
+ },
+ {
+  "ja": "5 分",
+  "en": "5 min",
+  "src": "importer.js",
+  "zh-Hans": "5 分钟",
+  "zh-Hant": "5 分鐘"
+ },
+ {
+  "ja": "1〜5 分",
+  "en": "1–5 min",
+  "src": "importer.js",
+  "zh-Hans": "1～5 分钟",
+  "zh-Hant": "1～5 分鐘"
+ },
+ {
+  "ja": "音を分ける {0}{1}",
+  "en": "Separate stems {0}{1}",
+  "src": "importer.js",
+  "zh-Hans": "分离音频 {0}{1}",
+  "zh-Hant": "分離音訊 {0}{1}"
+ },
+ {
+  "ja": "曲の解析 30 秒〜1 分",
+  "en": "Song analysis 30 s–1 min",
+  "src": "importer.js",
+  "zh-Hans": "歌曲解析 30 秒～1 分钟",
+  "zh-Hant": "歌曲解析 30 秒～1 分鐘"
+ },
+ {
+  "ja": "最初の譜面 30 秒",
+  "en": "First map 30 s",
+  "src": "importer.js",
+  "zh-Hans": "首个谱面 30 秒",
+  "zh-Hant": "首個譜面 30 秒"
+ },
+ {
+  "ja": "かかる時間の目安（4 分の曲）: ",
+  "en": "Estimated time (4-minute song):",
+  "src": "importer.js",
+  "zh-Hans": "所需时间参考（4 分钟的歌曲）：",
+  "zh-Hant": "所需時間參考（4 分鐘的歌曲）："
+ },
+ {
+  "ja": "GPU 版で 1 分ほど",
+  "en": "about 1 min on GPU",
+  "src": "importer.js",
+  "zh-Hans": "GPU 版约 1 分钟",
+  "zh-Hant": "GPU 版約 1 分鐘"
+ },
+ {
+  "ja": "CPU 版で 5 分ほど",
+  "en": "about 5 min on CPU",
+  "src": "importer.js",
+  "zh-Hans": "CPU 版约 5 分钟",
+  "zh-Hant": "CPU 版約 5 分鐘"
+ },
+ {
+  "ja": "GPU 版で 1 分・CPU 版で 5 分ほど",
+  "en": "about 1 min on GPU, 5 min on CPU",
+  "src": "importer.js",
+  "zh-Hans": "GPU 版约 1 分钟・CPU 版约 5 分钟",
+  "zh-Hant": "GPU 版約 1 分鐘・CPU 版約 5 分鐘"
+ },
+ {
+  "ja": "歌・ドラム・ベース・その他の音に分けている（{0}・曲の解析も同時に進める）",
+  "en": "Separating into vocals, drums, bass and other ({0}; song analysis runs at the same time)",
+  "src": "importer.js",
+  "zh-Hans": "正在分离为人声・鼓・贝斯・其他声音（{0}・同时推进歌曲解析）",
+  "zh-Hant": "正在分離為人聲・鼓・貝斯・其他聲音（{0}・同時推進歌曲解析）"
+ },
+ {
+  "ja": "ごく珍しいまで",
+  "en": "Include very rare",
+  "src": "inspector.js",
+  "zh-Hans": "扩展到极稀有",
+  "zh-Hant": "擴展到極稀有"
+ },
+ {
+  "ja": "押さない＝既定（曲のライブラリのしきい値・何曲以上に出た型か）。ごく珍しいまで＝この区間の小節のテーマを、少ない曲にしか出ない型（2 曲以上）まで広げた束から選び直す（曲全体のテーマの束は変えない・「案 k」と一緒なら広げた束の中で案 k）。決めも入れる側",
+  "en": "None pressed = default (the song's library threshold: patterns that appear in at least N songs). Include very rare = reselect this section's bar themes from a set widened to patterns found in only a few songs (2 or more) (the whole-song theme set is unchanged; together with \"Alternative k\", alternative k within the widened set). Accents are also added",
+  "src": "inspector.js",
+  "zh-Hans": "不按＝默认（歌曲库的阈值・型出现在多少首以上）。扩展到极稀有＝将该区间小节的题材，从扩展到仅出现在少量歌曲中的型（2 首以上）的集合中重新选择（不改变整首歌曲的题材集合・如果同时选择“方案 k”，则在扩展后的集合中选择方案 k）。也属于包含收尾的一侧",
+  "zh-Hant": "不按＝預設（歌曲資料庫的閾值・型出現在多少首以上）。擴展到極稀有＝將該區間小節的題材，從擴展到僅出現在少量歌曲中的型（2 首以上）的集合中重新選擇（不改變整首歌曲的題材集合・如果同時選擇「方案 k」，則在擴展後的集合中選擇方案 k）。也屬於包含收尾的一側"
+ },
+ {
+  "ja": "この区間の小節のテーマを、型のライブラリの★の帯だけ変えて選び直す（曲全体のテーマの束・量は変えない）。1段＝帯の両端を★の段（〜{0}・それより上）で1つずらす（{1} の1段難しく＝{2}・1段やさしく＝{3}）。帯を直接選ぶこともできる。「ごく珍しいまで」「案 k」と一緒なら、その帯の束の中で",
+  "en": "Reselect this section's bar themes changing only the pattern library's ★ band (the whole-song theme set and amount stay the same). One step = shift both ends of the band by one ★ step (up to {0} and above) ({1} one step harder = {2}, one step easier = {3}). You can also pick a band directly. Together with \"Include very rare\" or \"Alternative k\", within that band's set",
+  "src": "inspector.js",
+  "zh-Hans": "仅改变型库的★带，重新选择该区间小节的题材（不改变整首歌曲的题材集合・数量）。1 段＝将带的两端按★等级（～{0}・高于此）各移动 1 级（{1} 的提高1段＝{2}・降低1段＝{3}）。也可以直接选择带。如果同时选择“扩展到极稀有”“方案 k”，则在该带的集合中选择",
+  "zh-Hant": "僅改變型庫的★帶，重新選擇該區間小節的題材（不改變整首歌曲的題材集合・數量）。1 段＝將帶的兩端按★等級（～{0}・高於此）各移動 1 級（{1} 的提高1段＝{2}・降低1段＝{3}）。也可以直接選擇帶。如果同時選擇「擴展到極稀有」「方案 k」，則在該帶的集合中選擇"
+ },
+ {
+  "ja": "珍しい型の「決め」（1回だけの珍しい並び）を、この区間に入れる（曲の数の上限の外）・入れない。押さない＝既定（途切れの前・区間の変わり目などに自動）。派生の難易度には入らない",
+  "en": "Add (or don't) a rare-pattern \"accent\" (a rare sequence used only once) in this section (outside the per-song count limit). None pressed = default (automatic before breaks, at section changes, etc.). Not added to derived difficulties",
+  "src": "inspector.js",
+  "zh-Hans": "将稀有型的“收尾”（仅出现 1 次的稀有排列）加入此区间（不计入歌曲数量上限）・不加入。不按＝默认（在断续前・区间变化处等自动加入）。不会加入派生难度",
+  "zh-Hant": "將稀有型的「收尾」（僅出現 1 次的稀有排列）加入此區間（不計入歌曲數量上限）・不加入。不按＝預設（在斷續前・區間變化處等自動加入）。不會加入衍生難度"
+ },
+ {
+  "ja": "ごく珍しい型まで",
+  "en": "Include very rare patterns",
+  "src": "inspector.js",
+  "zh-Hans": "扩展到极稀有型",
+  "zh-Hant": "擴展到極稀有型"
+ },
+ {
+  "ja": "別の案を、少ない曲（2 曲以上）にしか出ない型（ごく珍しい型）まで広げた束から作る（これにすると区間に「ごく珍しい型まで」も付く）",
+  "en": "Make alternatives from a set widened to patterns found in only a few songs (2 or more; very rare patterns) (choosing one also adds \"Include very rare patterns\" to the section)",
+  "src": "inspector.js",
+  "zh-Hans": "从扩展到仅出现在少量歌曲（2 首以上）中的型（极稀有型）的集合中生成其他方案（这样做后，区间也会添加“扩展到极稀有型”）",
+  "zh-Hant": "從擴展到僅出現在少量歌曲（2 首以上）中的型（極稀有型）的集合中產生其他方案（這樣做後，區間也會加入「擴展到極稀有型」）"
+ },
+ {
+  "ja": " ごく珍しい型まで広げて",
+  "en": " widened to very rare patterns",
+  "src": "inspector.js",
+  "zh-Hans": " 扩展到极稀有型",
+  "zh-Hant": " 擴展到極稀有型"
+ },
+ {
+  "ja": "。「ごく珍しい型まで」は残している＝外すのは型の幅の「ごく珍しいまで」を押し直す",
+  "en": ". \"Include very rare patterns\" is kept; to remove it press \"Include very rare\" in Pattern range again",
+  "src": "inspector.js",
+  "zh-Hans": "。保留“扩展到极稀有型”＝要移除的是重新按型范围的“扩展到极稀有”",
+  "zh-Hant": "。保留「擴展到極稀有型」＝要移除的是重新按型範圍的「擴展到極稀有」"
+ },
+ {
+  "ja": "曲の設定は★全部＝既定",
+  "en": "Song setting is ★ all = default",
+  "src": "inspector.js",
+  "zh-Hans": "歌曲设置为★全部＝默认",
+  "zh-Hant": "歌曲設定為★全部＝預設"
+ },
+ {
+  "ja": "このページは使えません（起動ごとの合言葉がありません）。AutoNotePlotter.exe（開発の環境は app/start.bat か窓のアプリ）から開き直してください。",
+  "en": "This page cannot be used (no per-launch access key). Reopen it from AutoNotePlotter.exe (in the dev environment, app/start.bat or the desktop app).",
+  "src": "key.js",
+  "zh-Hans": "无法使用此页面（没有每次启动的口令）。请从 AutoNotePlotter.exe（开发环境为 app/start.bat 或窗口应用）重新打开。",
+  "zh-Hant": "無法使用此頁面（沒有每次啟動的口令）。請從 AutoNotePlotter.exe（開發環境為 app/start.bat 或視窗應用程式）重新開啟。"
+ },
+ {
+  "ja": "多くの曲に出る型だけ（5 曲以上で、BeatLeader のランク譜面の曲の 5% 以上）",
+  "en": "Only patterns found in many songs (5+ songs and 5% or more of BeatLeader ranked songs)",
+  "src": "library.js",
+  "zh-Hans": "仅出现在许多歌曲中的型（5 首以上，且占 BeatLeader 排位谱面歌曲的 5% 以上）",
+  "zh-Hant": "僅出現在許多歌曲中的型（5 首以上，且占 BeatLeader 排名譜面歌曲的 5% 以上）"
+ },
+ {
+  "ja": "3 曲以上で、BeatLeader のランク譜面の曲の 1% 以上に出る型まで",
+  "en": "Patterns in 3+ songs and 1% or more of BeatLeader ranked songs",
+  "src": "library.js",
+  "zh-Hans": "扩展到出现在 3 首以上，且占 BeatLeader 排位谱面歌曲的 1% 以上的型",
+  "zh-Hant": "擴展到出現在 3 首以上，且占 BeatLeader 排名譜面歌曲的 1% 以上的型"
+ },
+ {
+  "ja": "4 曲以上に出た型まで",
+  "en": "Patterns found in 4+ songs",
+  "src": "library.js",
+  "zh-Hans": "扩展到出现在 4 首以上的型",
+  "zh-Hant": "擴展到出現在 4 首以上的型"
+ },
+ {
+  "ja": "3 曲以上に出た型まで",
+  "en": "Patterns found in 3+ songs",
+  "src": "library.js",
+  "zh-Hans": "扩展到出现在 3 首以上的型",
+  "zh-Hant": "擴展到出現在 3 首以上的型"
+ },
+ {
+  "ja": "2 曲以上に出た型の全部（既定）",
+  "en": "All patterns found in 2+ songs (default)",
+  "src": "library.js",
+  "zh-Hans": "出现在 2 首以上的型的全部（默认）",
+  "zh-Hant": "出現在 2 首以上的型的全部（預設）"
+ },
+ {
+  "ja": "BeatLeader のランク譜面＋BeatLeader に無い ScoreSaber のランク譜面",
+  "en": "BeatLeader ranked maps + ScoreSaber ranked maps not on BeatLeader",
+  "src": "library.js",
+  "zh-Hans": "BeatLeader 排位谱面＋BeatLeader 中没有的 ScoreSaber 排位谱面",
+  "zh-Hant": "BeatLeader 排名譜面＋BeatLeader 中沒有的 ScoreSaber 排名譜面"
+ },
+ {
+  "ja": "BeatLeader のランク譜面",
+  "en": "BeatLeader ranked maps",
+  "src": "library.js",
+  "zh-Hans": "BeatLeader 排位谱面",
+  "zh-Hant": "BeatLeader 排名譜面"
+ },
+ {
+  "ja": "この曲は {0}の型のデータベースから型を取る（押すと変えられる）",
+  "en": "This song takes patterns from the {0} pattern database (click to change)",
+  "src": "library.js",
+  "zh-Hans": "此歌曲从 {0} 的型数据库获取型（按下可更改）",
+  "zh-Hant": "此歌曲從 {0} 的型資料庫取得型（按下可變更）"
+ },
+ {
+  "ja": "（{0}）。この PC では作り直せない（型はランク譜面の 型のデータベースから作る・「準備と設定」で型のライブラリを確かめる）",
+  "en": " ({0}). Cannot regenerate on this PC (patterns come from the ranked-map pattern database; check the pattern library in \"Setup & Settings\")",
+  "src": "library.js",
+  "zh-Hans": "（{0}）。此 PC 无法重新生成（型从排位谱面的型数据库生成・请在“准备与设置”中确认型库）",
+  "zh-Hant": "（{0}）。此 PC 無法重新產生（型從排名譜面的型資料庫產生・請在「準備與設定」中確認型庫）"
+ },
+ {
+  "ja": "（ランクの難易度だけ）",
+  "en": " (ranked difficulties only)",
+  "src": "library.js",
+  "zh-Hans": "（仅排位难度）",
+  "zh-Hant": "（僅排名難度）"
+ },
+ {
+  "ja": "（2 曲以上の型・{0}まで＝くじの候補）",
+  "en": " (patterns in 2+ songs · up to {0} = lottery candidates)",
+  "src": "library.js",
+  "zh-Hans": "（2 首以上歌曲的型・扩展到{0}＝抽签候选）",
+  "zh-Hant": "（2 首以上歌曲的型・擴展到{0}＝抽籤候補）"
+ },
+ {
+  "ja": "（片手 {0} 曲以上・両手 {1} 曲以上）",
+  "en": " (one hand {0}+ songs · both hands {1}+ songs)",
+  "src": "library.js",
+  "zh-Hans": "（单手 {0} 首以上・双手 {1} 首以上）",
+  "zh-Hant": "（單手 {0} 首以上・雙手 {1} 首以上）"
+ },
+ {
+  "ja": "型の選び方: くじ",
+  "en": "Pattern choice: lottery",
+  "src": "library.js",
+  "zh-Hans": "型的选取方式：抽签",
+  "zh-Hant": "型的選取方式：抽籤"
+ },
+ {
+  "ja": "元の音源を種にしたくじ。同じ曲なら同じ結果・盛り上がる所ほど珍しい型",
+  "en": "A lottery seeded by the original audio. The same song gives the same result; the bigger the build-up, the rarer the pattern",
+  "src": "library.js",
+  "zh-Hans": "以原音源为种子的抽签。同一歌曲结果相同・越到高潮处越使用稀有型",
+  "zh-Hant": "以原音源為種子的抽籤。同一歌曲結果相同・越到高潮處越使用稀有型"
+ },
+ {
+  "ja": "外れ",
+  "en": "Wildcards",
+  "src": "library.js",
+  "zh-Hans": "未中",
+  "zh-Hant": "未中"
+ },
+ {
+  "ja": "曲に合うかを見ずに選ぶ型の割合（主テーマは引かない・10% で 1 曲 3〜4 回）。どの曲にも効く＝変えるとすぐ設定に入り、次の作り直しから（Ctrl+Z では戻らない）",
+  "en": "Share of patterns picked without checking whether they fit the song (not used for the main theme; 10% ≈ 3–4 times per song). Applies to every song = saved to the settings immediately and used from the next regeneration (Ctrl+Z does not undo it)",
+  "src": "library.js",
+  "zh-Hans": "不看是否适合歌曲而选择的型比例（不抽取主题材・10% 时每首歌曲 3～4 次）。对所有歌曲生效＝修改后会立即进入设置，并从下次重新生成起生效（无法用 Ctrl+Z 恢复）",
+  "zh-Hant": "不看是否適合歌曲而選擇的型比例（不抽取主題材・10% 時每首歌曲 3～4 次）。對所有歌曲生效＝修改後會立即進入設定，並從下次重新產生起生效（無法用 Ctrl+Z 還原）"
+ },
+ {
+  "ja": "決めると次の作り直しから効く（設定は作業ファイルに入る・Ctrl+Z で戻せる）。型のライブラリの★の帯を変えても量は変わらない（量は「量の目安」）。 量を増やす時はまず拾う打点を増やす（半拍・1/4 拍の弱めの音・歌とドラムの両方）。両手は区間の「両手」の指示のまま。 量のライン（50〜200%）と区間の量 ±は、目安で合わせた量に対する割合。設定の無い曲は新しい曲の既定（時期は前の決め方）・今の量のまま。",
+  "en": "Takes effect from the next regeneration (the setting goes into the work file; Ctrl+Z to undo). Changing the pattern library's ★ band does not change the amount (the amount is the \"Amount target\"). When increasing the amount, more hits are picked first (weaker sounds on half/quarter beats, both vocals and drums). Doubles follow the section's \"Doubles\" instruction. The amount line (50–200%) and the section amount ± are ratios to the amount matched to the target. Songs without a setting use the default for new songs (era by the previous method) = the current amount.",
+  "src": "library.js",
+  "zh-Hans": "确定后从下次重新生成起生效（设置会写入工作文件・可用 Ctrl+Z 恢复）。即使改变型库的★带，数量也不会改变（数量见“量参考值”）。增加数量时，首先增加提取的击打点（半拍・1/4 拍的较弱音・人声和鼓两者）。双手保持区间的“双手”指示。数量曲线（50～200%）和区间数量 ± 是相对于按参考值调整的数量的比例。没有设置的歌曲使用新歌曲的默认（时期沿用之前的确定方式）・保持当前数量。",
+  "zh-Hant": "確定後從下次重新產生起生效（設定會寫入工作檔案・可用 Ctrl+Z 還原）。即使改變型庫的★帶，數量也不會改變（數量見「量參考值」）。增加數量時，首先增加提取的擊打點（半拍・1/4 拍的較弱音・人聲和鼓兩者）。雙手保持區間的「雙手」指示。數量曲線（50～200%）和區間數量 ± 是相對於按參考值調整的數量的比例。沒有設定的歌曲使用新歌曲的預設（時期沿用之前的確定方式）・保持目前數量。"
+ },
+ {
+  "ja": "外れは 0〜50% で入れる",
+  "en": "Enter wildcards between 0 and 50%",
+  "src": "library.js",
+  "zh-Hans": "未中比例按 0～50% 输入",
+  "zh-Hant": "未中比例按 0～50% 輸入"
+ },
+ {
+  "ja": "保存した: ",
+  "en": "Saved:",
+  "src": "library.js",
+  "zh-Hans": "已保存：",
+  "zh-Hant": "已儲存："
+ },
+ {
+  "ja": "外れ {0}%",
+  "en": "Wildcards {0}%",
+  "src": "library.js",
+  "zh-Hans": "未中 {0}%",
+  "zh-Hant": "未中 {0}%"
+ },
+ {
+  "ja": "（どの曲にも次の作り直しから）",
+  "en": " (for every song, from the next regeneration)",
+  "src": "library.js",
+  "zh-Hans": "（对所有歌曲从下次重新生成起生效）",
+  "zh-Hant": "（對所有歌曲從下次重新產生起生效）"
+ },
+ {
+  "ja": "くじの外れを {0}% にした（どの曲にも次の作り直しから）",
+  "en": "Lottery wildcards set to {0}% (for every song, from the next regeneration)",
+  "src": "library.js",
+  "zh-Hans": "已将抽签未中比例设为 {0}%（对所有歌曲从下次重新生成起生效）",
+  "zh-Hant": "已將抽籤未中比例設為 {0}%（對所有歌曲從下次重新產生起生效）"
+ },
+ {
+  "ja": "保存できなかった: {0}",
+  "en": "Could not save: {0}",
+  "src": "library.js",
+  "zh-Hans": "保存失败：{0}",
+  "zh-Hant": "儲存失敗：{0}"
+ },
+ {
+  "ja": "（時期の自動で、この曲は {0} 年）",
+  "en": " (era auto: this song uses {0})",
+  "src": "library.js",
+  "zh-Hans": "（时期设为自动时，此歌曲为 {0} 年）",
+  "zh-Hant": "（時期設為自動時，此歌曲為 {0} 年）"
+ },
+ {
+  "ja": "テーマに使える型が {0} しか無い（{1} より少ないとテーマを組めない）＝このままでは作れない",
+  "en": "Only {0} patterns usable for themes (themes can't be built with fewer than {1}) = can't be made as is",
+  "src": "library.js",
+  "zh-Hans": "可用作题材的型只有 {0} 个（少于 {1} 就无法组织题材）＝无法照此生成",
+  "zh-Hant": "可用作題材的型只有 {0} 個（少於 {1} 就無法組成題材）＝無法照此產生"
+ },
+ {
+  "ja": "{0}型の範囲「{1}」{2}",
+  "en": "{0}Pattern range \"{1}\"{2}",
+  "src": "library.js",
+  "zh-Hans": "{0}型范围「{1}」{2}",
+  "zh-Hant": "{0}型範圍「{1}」{2}"
+ },
+ {
+  "ja": "型が足りないので作れません",
+  "en": "Not enough patterns to make it",
+  "src": "library.js",
+  "zh-Hans": "型不足，无法生成",
+  "zh-Hant": "型不足，無法產生"
+ },
+ {
+  "ja": "型が少なめです",
+  "en": "Rather few patterns",
+  "src": "library.js",
+  "zh-Hans": "型偏少",
+  "zh-Hant": "型偏少"
+ },
+ {
+  "ja": "意図した絞り込みなら、このまま作れます（この曲で同じ設定の間は、次から聞きません）。",
+  "en": "If the filter is intentional, you can make it as is (you won't be asked again for this song while the settings stay the same).",
+  "src": "library.js",
+  "zh-Hans": "如果是刻意筛选，可以照此生成（此歌曲在相同设置期间，之后不再询问）。",
+  "zh-Hant": "如果是刻意篩選，可以照此產生（此歌曲在相同設定期間，之後不再詢問）。"
+ },
+ {
+  "ja": "このまま{0}",
+  "en": "{0} anyway",
+  "src": "library.js",
+  "zh-Hans": "照此{0}",
+  "zh-Hant": "照此{0}"
+ },
+ {
+  "ja": "ライブラリの設定を見直す",
+  "en": "Review library settings",
+  "src": "library.js",
+  "zh-Hans": "重新检查库的设置",
+  "zh-Hant": "重新檢查資料庫的設定"
+ },
+ {
+  "ja": "やめる（設定を見直す）",
+  "en": "Cancel (review settings)",
+  "src": "library.js",
+  "zh-Hans": "取消（重新检查设置）",
+  "zh-Hant": "取消（重新檢查設定）"
+ },
+ {
+  "ja": "{2}ゆるめるなら、年を広げる・★の帯を広げる・型の頻度を上げる。",
+  "en": "{2}To loosen it, widen the years, widen the ★ band or raise the pattern frequency.",
+  "src": "library.js",
+  "zh-Hans": "{2}如果要放宽，可扩大年份、扩大★带、提高型的频率。",
+  "zh-Hant": "{2}如果要放寬，可擴大年份、擴大★帶、提高型的頻率。"
+ },
+ {
+  "ja": "また使う時は AutoNotePlotter.exe（開発の環境は app\\start.bat）を起動します。",
+  "en": "To use it again, run AutoNotePlotter.exe (in the dev environment, app\\start.bat).",
+  "src": "main.js",
+  "zh-Hans": "再次使用时，请启动 AutoNotePlotter.exe（开发环境为 app\\start.bat）。",
+  "zh-Hant": "再次使用時，請啟動 AutoNotePlotter.exe（開發環境為 app\\start.bat）。"
+ },
+ {
+  "ja": "今回は「変えた所だけ」を選んでも曲の全部が変わる（前の譜面に寄せない）: {0}",
+  "en": "This time the whole song changes even with \"Only changed parts\" (not following the previous map): {0}",
+  "src": "main.js",
+  "zh-Hans": "这次即使选择“仅修改处”，整首歌曲也会改变（不会向之前的谱面对齐）：{0}",
+  "zh-Hant": "這次即使選擇「僅修改處」，整首歌曲也會改變（不會向之前的譜面對齊）：{0}"
+ },
+ {
+  "ja": "区間を作り直す",
+  "en": "Regenerate sections",
+  "src": "main.js",
+  "zh-Hans": "重新生成区间",
+  "zh-Hant": "重新產生區間"
+ },
+ {
+  "ja": "曲の全体の設定（ライブラリ）を変えた",
+  "en": "Whole-song settings (library) changed",
+  "src": "main.js",
+  "zh-Hans": "已修改整首歌曲的设置（库）",
+  "zh-Hant": "已修改整首歌曲的設定（資料庫）"
+ },
+ {
+  "ja": "前の版が分からない",
+  "en": "Previous version unknown",
+  "src": "pending.js",
+  "zh-Hans": "不知道之前的版本",
+  "zh-Hant": "不知道之前的版本"
+ },
+ {
+  "ja": "曲の全体の設定（{0}）を変えた",
+  "en": "Whole-song settings ({0}) changed",
+  "src": "pending.js",
+  "zh-Hans": "已修改整首歌曲的设置（{0}）",
+  "zh-Hant": "已修改整首歌曲的設定（{0}）"
+ },
+ {
+  "ja": "★を測れない（ノーツが 20 個より少ない・ノーツ {0}）",
+  "en": "Cannot measure ★ (fewer than 20 notes · {0} notes)",
+  "src": "rating.js",
+  "zh-Hans": "无法测量★（音符少于 20 个・音符 {0}）",
+  "zh-Hant": "無法測量★（音符少於 20 個・音符 {0}）"
+ },
+ {
+  "ja": "開く時に手元の曲のフォルダ（CustomLevels）から同じ譜面を探す。無ければ BeatSaver からダウンロードする（ネットが要る・消された版は開けない）",
+  "en": "When opening, the same map is looked for in the local song folder (CustomLevels). If not found, it is downloaded from BeatSaver (needs internet; deleted versions can't be opened)",
+  "src": "replays.js",
+  "zh-Hans": "打开时从本地歌曲文件夹（CustomLevels）中寻找相同谱面。如果没有，则从 BeatSaver 下载（需要网络・已删除的版本无法打开）",
+  "zh-Hant": "開啟時從本機歌曲資料夾（CustomLevels）中尋找相同譜面。如果沒有，則從 BeatSaver 下載（需要網路・已刪除的版本無法開啟）"
+ },
+ {
+  "ja": "リプレイの置き場が見つかりません。BeatLeader の mod の Replays フォルダ（&lt;Beat Saber&gt;\\UserData\\BeatLeader\\Replays・",
+  "en": "Replay location not found. Enter the BeatLeader mod's Replays folder (&lt;Beat Saber&gt;\\UserData\\BeatLeader\\Replays;",
+  "src": "replays.js",
+  "zh-Hans": "找不到回放存放位置。BeatLeader 模组的 Replays 文件夹（&lt;Beat Saber&gt;\\UserData\\BeatLeader\\Replays・",
+  "zh-Hant": "找不到回放存放位置。BeatLeader 模組的 Replays 資料夾（&lt;Beat Saber&gt;\\UserData\\BeatLeader\\Replays・"
+ },
+ {
+  "ja": "BSManager なら &lt;BSManager&gt;\\BSInstances\\&lt;版（1.40.8 など）&gt;\\UserData\\BeatLeader\\Replays）を下の欄に書いて「この場所にする」を押してください。",
+  "en": "for BSManager, &lt;BSManager&gt;\\BSInstances\\&lt;version (e.g. 1.40.8)&gt;\\UserData\\BeatLeader\\Replays) in the field below and press \"Use this location\".",
+  "src": "replays.js",
+  "zh-Hans": "如果使用 BSManager，请在下方栏中填写 &lt;BSManager&gt;\\BSInstances\\&lt;版本（如 1.40.8）&gt;\\UserData\\BeatLeader\\Replays），然后按“使用此位置”。",
+  "zh-Hant": "如果使用 BSManager，請在下方欄位中填寫 &lt;BSManager&gt;\\BSInstances\\&lt;版本（如 1.40.8）&gt;\\UserData\\BeatLeader\\Replays），然後按「使用此位置」。"
+ },
+ {
+  "ja": "置き場: {0}",
+  "en": "Location: {0}",
+  "src": "replays.js",
+  "zh-Hans": "存放位置：{0}",
+  "zh-Hant": "存放位置：{0}"
+ },
+ {
+  "ja": "BeatLeader と ScoreSaber のランク譜面から集めた「型」",
+  "en": "\"patterns\" collected from BeatLeader and ScoreSaber ranked maps",
+  "src": "setup.js",
+  "zh-Hans": "从 BeatLeader 和 ScoreSaber 的排位谱面中收集的“型”",
+  "zh-Hant": "從 BeatLeader 和 ScoreSaber 的排名譜面中收集的「型」"
+ },
+ {
+  "ja": "選ぶ窓を出せませんでした（場所を文字で書いてください）: ",
+  "en": "Could not show the chooser (please type the location):",
+  "src": "setup.js",
+  "zh-Hans": "无法打开选择窗口（请用文字填写位置）：",
+  "zh-Hant": "無法開啟選擇視窗（請用文字填寫位置）："
+ },
+ {
+  "ja": "BeatLeader と ScoreSaber",
+  "en": "BeatLeader and ScoreSaber",
+  "src": "setup.js",
+  "zh-Hans": "BeatLeader 和 ScoreSaber",
+  "zh-Hant": "BeatLeader 和 ScoreSaber"
+ },
+ {
+  "ja": "アプリに同梱（{0} のランク譜面 {1}から集めた型・作成日 {2}）",
+  "en": "Bundled with the app (patterns collected from {0} ranked maps {1} · built {2})",
+  "src": "setup.js",
+  "zh-Hans": "应用内置（从 {0} 的排位谱面 {1} 中收集的型・创建日期 {2}）",
+  "zh-Hant": "應用程式內建（從 {0} 的排名譜面 {1} 中收集的型・建立日期 {2}）"
+ },
+ {
+  "ja": "使えません（見つからない・版が合わない）。アプリをインストールし直してください（data フォルダに入っています）。",
+  "en": "Unavailable (not found or version mismatch). Please reinstall the app (it is in the data folder).",
+  "src": "setup.js",
+  "zh-Hans": "无法使用（找不到・版本不匹配）。请重新安装应用（位于 data 文件夹中）。",
+  "zh-Hant": "無法使用（找不到・版本不符）。請重新安裝應用程式（位於 data 資料夾中）。"
+ },
+ {
+  "ja": "準備と設定（作業フォルダ・音を分ける部品・★を測る部品・型のライブラリ・NLM の場所）",
+  "en": "Setup & Settings (work folder, stem-separation pack, ★ rating component, pattern library, NLM location)",
+  "src": "setup.js",
+  "zh-Hans": "准备与设置（工作文件夹・音频分离组件・测量★的组件・型库・NLM 的位置）",
+  "zh-Hant": "準備與設定（工作資料夾・音訊分離元件・測量★的元件・型庫・NLM 的位置）"
+ },
+ {
+  "ja": "区間（結果のファイルのマーカー＝NLM で直せる）。名前の後ろの ★・静・ドラム・歌・ここから はマーカーの書き込み・※ は人のコメント",
+  "en": "Sections (markers in the result file = editable in NLM). ★, 静, ドラム, 歌 and ここから after a name are marker tags; ※ marks a comment",
+  "src": "timeline.js",
+  "zh-Hans": "区间（结果文件中的标记＝可在 NLM 中修正）。名称后面的 ★・静・鼓・人声・从这里开始 是标记写入・※ 是人工评论",
+  "zh-Hant": "區間（結果檔案中的標記＝可在 NLM 中修正）。名稱後面的 ★・静・鼓・人聲・從這裡開始 是標記寫入・※ 是人工評論"
+ },
+ {
+  "ja": "曲の流れの表のまとまり: 記号（同じ記号＝同じ音楽のくり返し・' 付き＝似ているが少し違う）＋盛り上がりの段階 0〜3（明るいほど高い）。",
+  "en": "Blocks of the form table: symbol (same symbol = the same music repeated; with ' = similar but slightly different) + build-up level 0–3 (brighter = higher).",
+  "src": "timeline.js",
+  "zh-Hans": "歌曲走势表中的分组：记号（相同记号＝相同音乐的重复・带 '＝相似但略有不同）＋高潮阶段 0～3（越亮越高）。",
+  "zh-Hant": "歌曲走勢表中的分組：記號（相同記號＝相同音樂的重複・帶 '＝相似但略有不同）＋高潮階段 0～3（越亮越高）。"
+ },
+ {
+  "ja": "クリック＝そのまとまりを選ぶ・ダブルクリック＝同じ記号のまとまり（' 付きも）を全部選ぶ",
+  "en": "Click = select that block · double-click = select all blocks with the same symbol (including ' ones)",
+  "src": "timeline.js",
+  "zh-Hans": "点击＝选择该分组・双击＝选择所有相同记号的分组（包括带 ' 的）",
+  "zh-Hant": "點擊＝選擇該分組・雙擊＝選擇所有相同記號的分組（包括帶 ' 的）"
+ },
+ {
+  "ja": "付けた指示の区間（橙＝指示・青＝案／型の幅／★の帯だけ・灰＝休み／そのまま残す・同じ振りは形ごとの色）。クリック＝直す・右クリック＝直す／消す",
+  "en": "Sections with instructions (orange = instructions · blue = only alternative / pattern range / ★ band · gray = rest / keep as is · same swings colored per form). Click = edit · right-click = edit / delete",
+  "src": "timeline.js",
+  "zh-Hans": "已添加指示的区间（橙色＝指示・蓝色＝方案／仅型范围／★带・灰色＝休止／原样保留・相同挥动用形状对应的颜色）。点击＝修正・右键＝修正／删除",
+  "zh-Hant": "已加入指示的區間（橙色＝指示・藍色＝方案／僅型範圍／★帶・灰色＝休止／原樣保留・相同揮動用形狀對應的顏色）。點擊＝修正・右鍵＝修正／刪除"
+ },
+ {
+  "ja": "量のライン（50〜200%・ダブルクリック＝点を置く・ドラッグ＝点を動かす・右クリック＝段／なめらかの切り替え・点を消す）。",
+  "en": "Amount line (50–200% · double-click = add a point · drag = move a point · right-click = toggle step/smooth, delete a point).",
+  "src": "timeline.js",
+  "zh-Hans": "数量曲线（50～200%・双击＝放置点・拖动＝移动点・右键＝切换阶梯／平滑・删除点）。",
+  "zh-Hant": "數量曲線（50～200%・雙擊＝放置點・拖曳＝移動點・右鍵＝切換階梯／平滑・刪除點）。"
+ },
+ {
+  "ja": "背景の濃淡と数字＝今の譜面の小節ごとの 1 秒のノーツの数（濃いほど多い）・橙の網掛け＝量のラインを変えてまだ作り直していない小節",
+  "en": "Background shade and numbers = notes per second per bar in the current map (darker = more) · orange hatching = bars whose amount line changed but haven't been regenerated",
+  "src": "timeline.js",
+  "zh-Hans": "背景深浅和数字＝当前谱面每小节每秒的音符数（越深越多）・橙色网纹＝已改变数量曲线但尚未重新生成的小节",
+  "zh-Hant": "背景深淺和數字＝目前譜面每小節每秒的音符數（越深越多）・橙色網紋＝已改變數量曲線但尚未重新產生的小節"
+ },
+ {
+  "ja": "見ている難易度の譜面（赤＝左手・青＝右手・縦は段）とクリップ: 緑＝作ったまま（作り直すと入れ替わる）・✎ 橙＝NLM で直した・🔒＝固定・",
+  "en": "Map of the viewed difficulty (red = left hand · blue = right hand · vertical = row) and clips: green = unchanged generated (replaced on regeneration) · ✎ orange = edited in NLM · 🔒 = 固定 ·",
+  "src": "timeline.js",
+  "zh-Hans": "查看中难度的谱面（红色＝左手・蓝色＝右手・纵向为段）和片段：绿色＝已生成的原始状态（重新生成后会替换）・✎ 橙色＝在 NLM 中修正的・🔒＝固定・",
+  "zh-Hant": "查看中難度的譜面（紅色＝左手・藍色＝右手・縱向為段）和片段：綠色＝已產生的原始狀態（重新產生後會替換）・✎ 橙色＝在 NLM 中修正的・🔒＝固定・"
+ },
+ {
+  "ja": "👤 青＝自分のクリップ（どれも作り直しで残る）・赤い斜線＝NLM で消した所（空のまま）。下の端の色の帯と札（自動1 手本 など）＝同じ音楽の区間（自動の同じ振り）",
+  "en": "👤 blue = your own clips (all kept on regeneration) · red hatching = deleted in NLM (left empty). Colored strip and tags at the bottom (自動1 手本 etc.) = same-music sections (automatic same swings)",
+  "src": "timeline.js",
+  "zh-Hans": "👤 蓝色＝自己的片段（都会在重新生成后保留）・红色斜线＝在 NLM 中删除的位置（保持空白）。下边缘的色带和标签（自动1 范本 等）＝相同音乐的区间（自动的相同挥动）",
+  "zh-Hant": "👤 藍色＝自己的片段（都會在重新產生後保留）・紅色斜線＝在 NLM 中刪除的位置（保持空白）。下邊緣的色帶和標籤（自動1 範本 等）＝相同音樂的區間（自動的相同揮動）"
+ },
+ {
+  "ja": "小節ごとの伴奏（和音）のくり返しの記号。同じ字＝似た伴奏の小節（転調した所は元の調に戻して比べる）",
+  "en": "Repeat symbols of the accompaniment (chords) per bar. Same letter = bars with similar accompaniment (modulated parts are compared after shifting back to the original key)",
+  "src": "timeline.js",
+  "zh-Hans": "每小节伴奏（和弦）的重复记号。相同字＝相似伴奏的小节（转调处会还原为原调后比较）",
+  "zh-Hant": "每小節伴奏（和弦）的重複記號。相同字＝相似伴奏的小節（轉調處會還原為原調後比較）"
+ },
+ {
+  "ja": "小節ごとの歌（音名）のくり返しの記号。同じ字＝似た歌の小節（転調した所は元の調に戻して比べる）",
+  "en": "Repeat symbols of the vocals (pitch names) per bar. Same letter = bars with similar vocals (modulated parts are compared after shifting back to the original key)",
+  "src": "timeline.js",
+  "zh-Hans": "每小节人声（音名）的重复记号。相同字＝相似人声的小节（转调处会还原为原调后比较）",
+  "zh-Hant": "每小節人聲（音名）的重複記號。相同字＝相似人聲的小節（轉調處會還原為原調後比較）"
+ },
+ {
+  "ja": "調のずれ（曲の頭の調から半音いくつ上か・下か）。転調した所に出る",
+  "en": "Key shift (how many semitones above/below the opening key). Shown where the key changes",
+  "src": "timeline.js",
+  "zh-Hans": "音调偏移（相对歌曲开头的调高或低几个半音）。出现在转调处",
+  "zh-Hant": "音調偏移（相對歌曲開頭的調高或低幾個半音）。出現在轉調處"
+ },
+ {
+  "ja": "ドラムの勢い（ドラム全体の大きさとシンバルの響き・小節ごと）。縦の線＝ドラムの打ち方の変わり目",
+  "en": "Drum energy (overall drum loudness and cymbal ring, per bar). Vertical lines = changes in the drum pattern",
+  "src": "timeline.js",
+  "zh-Hans": "鼓的强度（整体鼓声大小和镲的余响・每小节）。竖线＝鼓击打方式的变化点",
+  "zh-Hant": "鼓的強度（整體鼓聲大小和鈸的餘響・每小節）。豎線＝鼓擊打方式的變化點"
+ },
+ {
+  "ja": "音が一回途切れる所（区切り）。赤＝ドラムもその他の楽器も途切れる・橙＝ドラムだけ途切れる（1 拍以上）",
+  "en": "Places where the sound breaks (dividers). Red = both drums and other instruments stop · orange = only drums stop (1 beat or more)",
+  "src": "timeline.js",
+  "zh-Hans": "声音中断一次的位置（分隔）。红色＝鼓和其他乐器都中断・橙色＝仅鼓中断（1 拍以上）",
+  "zh-Hant": "聲音中斷一次的位置（分隔）。紅色＝鼓和其他樂器都中斷・橙色＝僅鼓中斷（1 拍以上）"
+ },
+ {
+  "ja": "歌の左右の広がり（エコー・コーラスで高くなる・歌のある小節だけ）",
+  "en": "Vocal stereo width (rises with echo/chorus; only bars with vocals)",
+  "src": "timeline.js",
+  "zh-Hans": "人声左右宽度（因回声・合唱而变高・仅有人声的小节）",
+  "zh-Hant": "人聲左右寬度（因回聲・合唱而變高・僅有人聲的小節）"
+ },
+ {
+  "ja": "その他の楽器（歌・ドラム・ベースの外）の多さ＝鳴っている周波数の帯の数（小節ごと）",
+  "en": "Amount of other instruments (besides vocals, drums, bass) = number of frequency bands sounding (per bar)",
+  "src": "timeline.js",
+  "zh-Hans": "其他乐器（人声・鼓・贝斯之外）的多少＝正在响的频带数量（每小节）",
+  "zh-Hant": "其他樂器（人聲・鼓・貝斯之外）的多少＝正在響的頻帶數量（每小節）"
+ },
+ {
+  "ja": "旋律楽器らしさ（その他の音で高さがはっきり 1 つに決まる割合）。紫＝歌のある小節（歌に重ねる）・緑＝歌の無い小節（歌の代わり）",
+  "en": "Melodic-instrument likeness (how often the other sounds have one clear pitch). Purple = bars with vocals (layered on vocals) · green = bars without vocals (instead of vocals)",
+  "src": "timeline.js",
+  "zh-Hans": "旋律乐器感（其他声音中音高明确统一的比例）。紫色＝有人声的小节（叠加到人声）・绿色＝无人声的小节（代替人声）",
+  "zh-Hant": "旋律樂器感（其他聲音中音高明確統一的比例）。紫色＝有人聲的小節（疊加到人聲）・綠色＝無人聲的小節（代替人聲）"
+ },
+ {
+  "ja": "拾った歌の音符（縦＝高さ・横＝長さ・C の線＝オクターブ・濃いほど大きい声）",
+  "en": "Picked vocal notes (vertical = pitch · horizontal = length · C lines = octaves · darker = louder)",
+  "src": "timeline.js",
+  "zh-Hans": "提取的人声音符（纵向＝高度・横向＝长度・C 线＝八度・越深表示声音越大）",
+  "zh-Hant": "提取的人聲音符（縱向＝高度・橫向＝長度・C 線＝八度・越深表示聲音越大）"
+ },
+ {
+  "ja": "分けた歌の音の大きさ",
+  "en": "Loudness of the separated vocals",
+  "src": "timeline.js",
+  "zh-Hans": "分离后的人声大小",
+  "zh-Hant": "分離後的人聲大小"
+ },
+ {
+  "ja": "ドラムの打点の候補（ハイハット・スネア・キック・高さ＝強さ）",
+  "en": "Drum hit candidates (hi-hat, snare, kick · height = strength)",
+  "src": "timeline.js",
+  "zh-Hans": "鼓的击打点候选（踩镲・军鼓・底鼓・高度＝强度）",
+  "zh-Hant": "鼓的擊打點候補（踩鈸・軍鼓・底鼓・高度＝強度）"
+ },
+ {
+  "ja": "分けたドラムの音の大きさ",
+  "en": "Loudness of the separated drums",
+  "src": "timeline.js",
+  "zh-Hans": "分离后的鼓声大小",
+  "zh-Hant": "分離後的鼓聲大小"
+ },
+ {
+  "ja": "分けたその他の楽器（歌・ドラム・ベースの外）の音の大きさと立ち上がり（縦の線＝打点の候補・高さ＝強さ）",
+  "en": "Loudness and onsets of the separated other instruments (besides vocals, drums, bass) (vertical lines = hit candidates · height = strength)",
+  "src": "timeline.js",
+  "zh-Hans": "分离后的其他乐器（人声・鼓・贝斯之外）的声音大小与起音（竖线＝击打点候选・高度＝强度）",
+  "zh-Hant": "分離後的其他樂器（人聲・鼓・貝斯之外）的聲音大小與起音（豎線＝擊打點候補・高度＝強度）"
+ },
+ {
+  "ja": "ベースの大きさと立ち上がり（打点の元にだけ使う・盛り上がりには使わない）",
+  "en": "Bass loudness and onsets (used only as a hit source, not for build-up)",
+  "src": "timeline.js",
+  "zh-Hans": "贝斯的大小与起音（仅用于击打点来源・不用于高潮）",
+  "zh-Hant": "貝斯的大小與起音（僅用於擊打點來源・不用於高潮）"
+ },
+ {
+  "ja": "畳む",
+  "en": "collapse",
+  "src": "timeline.js",
+  "zh-Hans": "折叠",
+  "zh-Hant": "摺疊"
+ },
+ {
+  "ja": "押すと「{0}」の帯を{1}",
+  "en": "Click to {1} the \"{0}\" lanes",
+  "src": "timeline.js",
+  "zh-Hans": "按下后{1}“{0}”条带",
+  "zh-Hant": "按下後{1}「{0}」條帶"
+ },
+ {
+  "ja": "アプリのあるドライブに、展開と合わせて空きが約 {0}MB 要ります。",
+  "en": "The app's drive needs about {0}MB free, including extraction.",
+  "src": "update.js",
+  "zh-Hans": "应用所在驱动器需要约 {0}MB 可用空间，包含展开所需空间。",
+  "zh-Hant": "應用程式所在磁碟機需要約 {0}MB 可用空間，包含展開所需空間。"
+ },
+ {
+  "ja": "・ごく珍しい型まで広げた",
+  "en": " · widened to very rare patterns",
+  "src": "versions.js",
+  "zh-Hans": "・扩展到极稀有型",
+  "zh-Hant": "・擴展到極稀有型"
+ },
+ {
+  "ja": "ごく珍しい型（2 曲以上）まで広げた束から作った案",
+  "en": "Alternative made from a set widened to very rare patterns (2+ songs)",
+  "src": "versions.js",
+  "zh-Hans": "从扩展到极稀有型（2 首以上）的集合中生成的方案",
+  "zh-Hant": "從擴展到極稀有型（2 首以上）的集合中產生的方案"
+ },
+ {
+  "ja": "ほかの案を、少ない曲（2 曲以上）にしか出ない型（ごく珍しい型）まで広げた束から作る",
+  "en": "Make other alternatives from a set widened to patterns found in only a few songs (2 or more; very rare patterns)",
+  "src": "versions.js",
+  "zh-Hans": "从扩展到仅出现在少量歌曲（2 首以上）中的型（极稀有型）的集合中生成其他方案",
+  "zh-Hant": "從擴展到僅出現在少量歌曲（2 首以上）中的型（極稀有型）的集合中產生其他方案"
+ },
+ {
+  "ja": "行を押すと帯と 3D がその案になる。{5} 「広げた」案は、テーマを少ない曲にしか出ない型まで広げた束から選んだ物（決めも区間に入れる）。 選ぶと区間に指示「案 k」（広げた案は「ごく珍しい型まで」も・★の帯を変えた案は「★の帯」も）が付く（付けた指示の一覧と意思入れの帯に出る・Ctrl+Z か指示を消すと、次に作り直した時に既定の作り方に戻る）。",
+  "en": "Click a row to switch the lanes and 3D to that alternative. {5} \"Widened\" alternatives choose themes from a set widened to patterns found in only a few songs (accents are also put in the section). Choosing one adds the instruction \"Alternative k\" to the section (widened ones also get \"Include very rare patterns\", ones with a different ★ band also get \"★ band\") (shown in the instruction list and the instructions lane; with Ctrl+Z or by deleting the instruction, the next regeneration goes back to the default).",
+  "src": "versions.js",
+  "zh-Hans": "按下行后，条带和 3D 会变为该方案。{5} “扩展”方案是从将题材扩展到仅出现在少量歌曲中的型的集合中选出的（收尾也会加入区间）。选择后，区间会添加指示“方案 k”（扩展方案还会添加“扩展到极稀有型”・改变★带的方案还会添加“★带”）（会出现在已添加指示列表和意思注入条带中・用 Ctrl+Z 或删除指示后，下次重新生成时会恢复为默认生成方式）。",
+  "zh-Hant": "按下列後，條帶和 3D 會變成該方案。{5} 「擴展」方案是從將題材擴展到僅出現在少量歌曲中的型的集合中選出的（收尾也會加入區間）。選擇後，區間會加入指示「方案 k」（擴展方案還會加入「擴展到極稀有型」・改變★帶的方案還會加入「★帶」）（會出現在已加入指示清單和意思注入條帶中・用 Ctrl+Z 或刪除指示後，下次重新產生時會還原為預設產生方式）。"
+ },
+ {
+  "ja": "帯「作った譜面」・3D・★に出す難易度（基準＝意思入れで作り直す難易度・派生＝「難易度を展開」で基準から作った難易度）。派生を見ている間は編集できない（指示・作り直す・別の案・ライブラリ・履歴・元に戻すは基準に戻ってから）。区間の点検は基準の譜面で数える",
+  "en": "Difficulty shown in the \"Generated map\" lane, 3D and ★ (base = the difficulty regenerated from your instructions; derived = difficulties made from the base by \"Expand difficulties\"). Editing is disabled while viewing a derived one (instructions, regenerate, alternatives, library, history and undo need the base). Section check counts on the base map",
+  "src": "index.html",
+  "zh-Hans": "条带“已生成的谱面”・3D・★中显示的难度（基准＝通过意思注入重新生成的难度・派生＝通过“展开难度”从基准生成的难度）。查看派生期间无法编辑（指示・重新生成・其他方案・库・历史・恢复需先返回基准）。区间检查按基准谱面计算",
+  "zh-Hant": "條帶「已產生的譜面」・3D・★中顯示的難度（基準＝透過意思注入重新產生的難度・衍生＝透過「展開難度」從基準產生的難度）。查看衍生期間無法編輯（指示・重新產生・其他方案・資料庫・歷史・還原需先返回基準）。區間檢查按基準譜面計算"
+ },
+ {
+  "ja": "ホイール＝曲の中を前後に動く・Ctrl＋ホイール＝拡大縮小・Shift＋ホイール＝帯を上下に・帯の上をドラッグ＝区間を選ぶ（小節の頭にそろう。Alt を押しながら＝拍の頭にそろえる・Shift を押しながら＝今の選びに足す）・←→＝5 秒戻る／進む（Shift で 1 秒）・Home＝曲の頭・Space＝再生／停止・Ctrl+Z／Y＝元に戻す／やり直す",
+  "en": "Wheel = move through the song · Ctrl+Wheel = zoom · Shift+Wheel = scroll lanes · drag on the lanes = select a range (snaps to bar starts; hold Alt to snap to beats; hold Shift to add to the selection) · ←→ = back/forward 5 s (Shift: 1 s) · Home = song start · Space = play/stop · Ctrl+Z/Y = undo/redo",
+  "src": "index.html",
+  "zh-Hans": "滚轮＝在歌曲中前后移动・Ctrl＋滚轮＝放大缩小・Shift＋滚轮＝条带上下移动・在条带上拖动＝选择区间（对齐到小节开头。按住 Alt＝对齐到拍开头・按住 Shift＝加入当前选择）・←→＝后退／前进 5 秒（按 Shift 为 1 秒）・Home＝歌曲开头・Space＝播放／停止・Ctrl+Z／Y＝恢复／重做",
+  "zh-Hant": "滾輪＝在歌曲中前後移動・Ctrl＋滾輪＝放大縮小・Shift＋滾輪＝條帶上下移動・在條帶上拖曳＝選擇區間（對齊到小節開頭。按住 Alt＝對齊到拍開頭・按住 Shift＝加入目前選擇）・←→＝後退／前進 5 秒（按 Shift 為 1 秒）・Home＝歌曲開頭・Space＝播放／停止・Ctrl+Z／Y＝還原／重做"
+ },
+ {
+  "ja": "ホイール＝前後・Ctrl＋ホイール＝拡大縮小・Shift＋ホイール＝帯を上下・ドラッグ＝区間を選ぶ（Alt で拍の頭に・Shift で足す）・←→＝5 秒（Shift で 1 秒）・Space＝再生・Ctrl+Z／Y＝元に戻す／やり直す",
+  "en": "Wheel = scroll · Ctrl+Wheel = zoom · Shift+Wheel = scroll lanes · Drag = select range (Alt: beats · Shift: add) · ←→ = 5 s (Shift: 1 s) · Space = play · Ctrl+Z/Y = undo/redo",
+  "src": "index.html",
+  "zh-Hans": "滚轮＝前后・Ctrl＋滚轮＝放大缩小・Shift＋滚轮＝条带上下・拖动＝选择区间（Alt 对齐到拍开头・Shift 加入选择）・←→＝5 秒（Shift 为 1 秒）・Space＝播放・Ctrl+Z／Y＝恢复／重做",
+  "zh-Hant": "滾輪＝前後・Ctrl＋滾輪＝放大縮小・Shift＋滾輪＝條帶上下・拖曳＝選擇區間（Alt 對齊到拍開頭・Shift 加入選擇）・←→＝5 秒（Shift 為 1 秒）・Space＝播放・Ctrl+Z／Y＝還原／重做"
+ },
+ {
+  "ja": "指示を変えた区間とつなぎ目だけが変わる。指示を変えていない所は今の譜面に寄せる（いつもはこれ）。ただし、ライブラリなど曲の全体の設定を変えた後と、前の版が分からない時（履歴が無い等）は全部が変わる",
+  "en": "Only the sections whose instructions changed (and their joins) change. Everything else follows the current map (normally use this). However, after whole-song settings such as the library changed, or when the previous version is unknown (no history, etc.), everything changes",
+  "src": "index.html",
+  "zh-Hans": "只有修改了指示的区间和接缝会改变。未修改指示的地方会向当前谱面对齐（通常如此）。但是，修改库等整首歌曲的设置后，以及不知道之前版本时（如没有历史），全部都会改变",
+  "zh-Hant": "只有修改了指示的區間和接縫會改變。未修改指示的地方會向目前譜面對齊（通常如此）。但是，修改資料庫等整首歌曲的設定後，以及不知道之前版本時（如沒有歷史），全部都會改變"
+ },
+ {
+  "ja": "書き出し先の候補にない曲のフォルダ",
+  "en": "Song folder not among the export candidates",
+  "src": "py:bsexport.py",
+  "zh-Hans": "导出目标候选中没有的歌曲文件夹",
+  "zh-Hant": "匯出目標候補中沒有的歌曲資料夾"
+ },
+ {
+  "ja": "NLM で決めた書き出し先",
+  "en": "Export destination set in NLM",
+  "src": "py:bsexport.py",
+  "zh-Hans": "在 NLM 中确定的导出目标",
+  "zh-Hant": "在 NLM 中確定的匯出目標"
+ },
+ {
+  "ja": "書き出すフォルダ名が空です（英数字と空白・- _ . ( ) [ ] & ' ! + , が使えます）",
+  "en": "The export folder name is empty (letters, digits, spaces and - _ . ( ) [ ] & ' ! + , can be used)",
+  "src": "py:bsexport.py",
+  "zh-Hans": "导出的文件夹名为空（可使用英文字母、数字和空格・- _ . ( ) [ ] & ' ! + ,）",
+  "zh-Hant": "匯出的資料夾名稱為空（可使用英文字母、數字和空格・- _ . ( ) [ ] & ' ! + ,）"
+ },
+ {
+  "ja": "{0} は ffmpeg が無いと読めない（flac・wav・mp3・ogg などにする）",
+  "en": "{0} can't be read without ffmpeg (use flac, wav, mp3, ogg, etc.)",
+  "src": "py:importer.py",
+  "zh-Hans": "没有 ffmpeg 就无法读取 {0}（请转换为 flac・wav・mp3・ogg 等）",
+  "zh-Hant": "沒有 ffmpeg 就無法讀取 {0}（請轉換為 flac・wav・mp3・ogg 等）"
+ },
+ {
+  "ja": "型の選び方は lottery か fit",
+  "en": "pattern choice must be lottery or fit",
+  "src": "py:library.py",
+  "zh-Hans": "型的选取方式是 lottery 或 fit",
+  "zh-Hant": "型的選取方式是 lottery 或 fit"
+ },
+ {
+  "ja": "外れの割合は {0}〜{1}（{2}）",
+  "en": "The wildcard share must be {0}–{1} ({2})",
+  "src": "py:library.py",
+  "zh-Hans": "未中比例应为 {0}～{1}（{2}）",
+  "zh-Hant": "未中比例應為 {0}～{1}（{2}）"
+ },
+ {
+  "ja": "外れの割合が数でない: {0}",
+  "en": "The wildcard share is not a number: {0}",
+  "src": "py:library.py",
+  "zh-Hans": "未中比例不是数字：{0}",
+  "zh-Hant": "未中比例不是數字：{0}"
+ },
+ {
+  "ja": "選んだ「{0}まで」に入る型が無い（今の絞り込みでは 3 曲以上の型がもう「よくある」）＝「よくあるまで」と同じ",
+  "en": "No patterns fall within the chosen \"up to {0}\" (with the current filter, patterns in 3+ songs are already \"Common\") = same as \"up to Common\"",
+  "src": "py:library.py",
+  "zh-Hans": "所选“扩展到{0}”中没有符合的型（在当前筛选下，3 首以上的型已经属于“常见”）＝与“扩展到常见”相同",
+  "zh-Hant": "所選「擴展到{0}」中沒有符合的型（在目前篩選下，3 首以上的型已經屬於「常見」）＝與「擴展到常見」相同"
+ },
+ {
+  "ja": "静かな所で使える型（{0}まで）が {1}＝くじの箱（{2}）より少なく、同じ型がくり返されやすい",
+  "en": "Patterns usable in quiet parts (up to {0}): {1} = fewer than the lottery box ({2}), so the same patterns tend to repeat",
+  "src": "py:library.py",
+  "zh-Hans": "可用于安静处的型（扩展到{0}）有 {1} 个＝少于抽签箱（{2}），相同型容易重复出现",
+  "zh-Hant": "可用於安靜處的型（擴展到{0}）有 {1} 個＝少於抽籤箱（{2}），相同型容易重複出現"
+ },
+ {
+  "ja": "手元に遊んだ時の譜面が無いので、BeatSaver からダウンロードしました",
+  "en": "The map as played was not available locally, so it was downloaded from BeatSaver",
+  "src": "py:replays.py",
+  "zh-Hans": "本地没有游玩时的谱面，因此已从 BeatSaver 下载",
+  "zh-Hant": "本機沒有遊玩時的譜面，因此已從 BeatSaver 下載"
+ },
+ {
+  "ja": "（ごく珍しい型まで）",
+  "en": " (include very rare patterns)",
+  "src": "py:versions.py",
+  "zh-Hans": "（扩展到极稀有型）",
+  "zh-Hant": "（擴展到極稀有型）"
+ },
+ {
+  "ja": "（既定）",
+  "en": " (default)",
+  "src": "py:library_use.py",
+  "zh-Hans": "（默认）",
+  "zh-Hant": "（預設）"
+ },
+ {
+  "ja": "型の頻度は",
+  "en": "Pattern frequency:",
+  "src": "py:library_use.py",
+  "zh-Hans": "型的频率是",
+  "zh-Hant": "型的頻率是"
+ },
+ {
+  "ja": "原作の v1.1.0 の変更を取り込みました（以下）",
+  "en": "Merged the changes of the original v1.1.0 (below)",
+  "src": "py:version.py",
+  "zh-Hans": "已引入原作 v1.1.0 的变更（以下）",
+  "zh-Hant": "已引入原作 v1.1.0 的變更（以下）"
+ },
+ {
+  "ja": "Beat Saber に書き出した譜面を BeatSaver に上げると受け付けられなかったのを直しました（難易度のファイルに必須の項目が足りなかった）",
+  "en": "Fixed maps exported to Beat Saber being rejected when uploaded to BeatSaver (a required field was missing in the difficulty files)",
+  "src": "py:version.py",
+  "zh-Hans": "修正了将导出到 Beat Saber 的谱面上传到 BeatSaver 时不被接受的问题（难度文件中缺少必需项目）",
+  "zh-Hant": "修正了將匯出到 Beat Saber 的譜面上傳到 BeatSaver 時不被接受的問題（難度檔案中缺少必需項目）"
+ },
+ {
+  "ja": "型の選び方を「くじ」にしました（元の音源を種にしたくじ＝同じ曲なら同じ結果・盛り上がる所ほど珍しい型・外れの割合はライブラリの窓で）。取り込みの最初の譜面・難易度の展開の派生・区間の「ごく珍しい型まで」「★の帯」・決めも同じくじで選び、派生にも「決め」が入ります",
+  "en": "Patterns are now chosen by \"lottery\" (seeded by the original audio = the same song gives the same result; the bigger the build-up, the rarer the pattern; the wildcard share is in the Library window). The first map on import, derived difficulties, the section options \"Include very rare patterns\" and \"★ band\", and accents use the same lottery, and derived difficulties now get accents too",
+  "src": "py:version.py",
+  "zh-Hans": "将型的选取方式改为了“抽签”（以原音源为种子的抽签＝同一歌曲结果相同・越到高潮处越使用稀有型・未中比例在库窗口中设置）。导入时的首个谱面・展开难度产生的派生・区间的“扩展到极稀有型”“★带”・收尾也都用相同抽签选择，派生中也会加入“收尾”",
+  "zh-Hant": "將型的選取方式改為「抽籤」（以原音源為種子的抽籤＝同一歌曲結果相同・越到高潮處越使用稀有型・未中比例在資料庫視窗中設定）。匯入時的首個譜面・展開難度產生的衍生・區間的「擴展到極稀有型」「★帶」・收尾也都用相同抽籤選擇，衍生中也會加入「收尾」"
+ },
+ {
+  "ja": "更新した後の最初の作り直しは、指示を変えていなくても置き方が 2〜3 割ほど変わります（型の選び方が変わったため・打点は変わりません）",
+  "en": "The first regeneration after updating changes about 20–30% of the placement even without changed instructions (because pattern choice changed; hits stay the same)",
+  "src": "py:version.py",
+  "zh-Hans": "更新后的首次重新生成，即使没有修改指示，放置方式也会改变约 2～3 成（因为型的选取方式变了・击打点不变）",
+  "zh-Hant": "更新後首次重新產生，即使沒有修改指示，放置方式也會改變約 2～3 成（因為型的選取方式變了・擊打點不變）"
+ },
+ {
+  "ja": "型のライブラリに ScoreSaber だけのランク譜面も入れました（型の出どころは BeatLeader＋ScoreSaber のランク譜面）",
+  "en": "The pattern library now also includes ranked maps only on ScoreSaber (patterns come from BeatLeader + ScoreSaber ranked maps)",
+  "src": "py:version.py",
+  "zh-Hans": "型库中也加入了仅属于 ScoreSaber 的排位谱面（型的来源是 BeatLeader＋ScoreSaber 的排位谱面）",
+  "zh-Hant": "型庫中也加入了僅屬於 ScoreSaber 的排名譜面（型的來源是 BeatLeader＋ScoreSaber 的排名譜面）"
+ },
+ {
+  "ja": "型の頻度を 5 段（定番・よくある・やや珍しい・珍しい・ごく珍しい）から選べるようにしました（難易度の展開の派生ごとにも）",
+  "en": "Pattern frequency can be chosen from 5 levels (Standard, Common, Somewhat rare, Rare, Very rare), also per derived difficulty",
+  "src": "py:version.py",
+  "zh-Hans": "型的频率现在可以从 5 个等级（经典・常见・稍稀有・稀有・极稀有）中选择（展开难度的每个派生也可设置）",
+  "zh-Hant": "型的頻率現在可以從 5 個等級（經典・常見・稍稀有・稀有・極稀有）中選擇（展開難度的每個衍生也可設定）"
+ },
+ {
+  "ja": "難易度の展開: 派生ごとの★の帯に「全部」を足しました。派生の型の範囲の既定は、くじで実際に使える型の数で決めます（易しい難易度は、★の高い譜面の型を借りる前に易しい譜面の型を使います）",
+  "en": "Expand difficulties: added \"All\" to the per-derived ★ band. The default pattern range of derived difficulties is based on how many patterns the lottery can actually use (easier difficulties use patterns from easier maps before borrowing from higher-★ maps)",
+  "src": "py:version.py",
+  "zh-Hans": "展开难度：为每个派生的★带添加了“全部”。派生型范围的默认值根据抽签中实际可用的型数量决定（简单难度会先使用简单谱面的型，再借用★高的谱面的型）",
+  "zh-Hant": "展開難度：為每個衍生的★帶加入了「全部」。衍生型範圍的預設值根據抽籤中實際可用的型數量決定（簡單難度會先使用簡單譜面的型，再借用★高的譜面的型）"
+ },
+ {
+  "ja": "型が少ない設定で作る時は、作る前に知らせて「このまま作る」かを聞きます（同じ設定の間は一度だけ）",
+  "en": "When making with settings that leave few patterns, you are told beforehand and asked whether to \"make it anyway\" (only once while the settings stay the same)",
+  "src": "py:version.py",
+  "zh-Hans": "使用型较少的设置生成时，会在生成前通知并询问是否“照此生成”（相同设置期间只询问一次）",
+  "zh-Hant": "使用型較少的設定產生時，會在產生前通知並詢問是否「照此產生」（相同設定期間只詢問一次）"
+ },
+ {
+  "ja": "Beat Saber への書き出し: 書き出す印の無い難易度もチェックすれば書き出せます（前は止まった）。同じ名前のフォルダがもうある時に知らせます。曲のフォルダを選び直すとプレイリストの一覧も出し直します",
+  "en": "Export to Beat Saber: difficulties without an export mark can be exported if checked (previously it stopped). You are told when a folder with the same name already exists. Choosing another song folder refreshes the playlist list",
+  "src": "py:version.py",
+  "zh-Hans": "导出到 Beat Saber：没有导出标记的难度勾选后也能导出（之前会停止）。同名文件夹已存在时会通知。重新选择歌曲文件夹时，播放列表列表也会重新显示",
+  "zh-Hant": "匯出到 Beat Saber：沒有匯出標記的難度勾選後也能匯出（之前會停止）。同名資料夾已存在時會通知。重新選擇歌曲資料夾時，播放清單列表也會重新顯示"
+ },
+ {
+  "ja": "Shift＋1〜4（パートのボタンは Shift＋クリック）で、そのパートだけ鳴らせるようにしました（前は効かなかった）",
+  "en": "Shift+1–4 (Shift+click on the part buttons) now plays only that part (previously it didn't work)",
+  "src": "py:version.py",
+  "zh-Hans": "现在可以用 Shift＋1～4（声部按钮为 Shift＋点击）仅播放该声部（之前无效）",
+  "zh-Hant": "現在可以用 Shift＋1～4（聲部按鈕為 Shift＋點擊）僅播放該聲部（之前無效）"
+ },
+ {
+  "ja": "作り直す時に聞く窓で、「変えた所だけ」でも全部が変わる時はその訳を出します。更新の窓に要る空き容量を出します。帯の名前にマウスを乗せると説明が出ます",
+  "en": "The dialog that asks when regenerating now explains when \"Only changed parts\" would change everything. The update window shows the needed free space. Hovering over a lane name shows a description",
+  "src": "py:version.py",
+  "zh-Hans": "重新生成时询问的窗口中，即使选择“仅修改处”也会全部改变时，会显示原因。更新窗口中会显示所需可用空间。将鼠标移到条带名称上会显示说明",
+  "zh-Hant": "重新產生時詢問的視窗中，即使選擇「僅修改處」也會全部改變時，會顯示原因。更新視窗中會顯示所需可用空間。將滑鼠移到條帶名稱上會顯示說明"
+ },
+ {
+  "ja": "画面の説明の字の間違いを直しました（量のラインの範囲・型の頻度・NJS・派生を見ている間の説明など）。区間の「珍しい型まで」は「ごく珍しい型まで」に名前をそろえました",
+  "en": "Fixed typos in on-screen descriptions (amount line range, pattern frequency, NJS, the notes while viewing a derived difficulty, etc.). The section option \"Include rare patterns\" was renamed to \"Include very rare patterns\"",
+  "src": "py:version.py",
+  "zh-Hans": "修正了画面说明中的错字（数量曲线的范围・型的频率・NJS・查看派生期间的说明等）。区间的“扩展到稀有型”已统一名称为“扩展到极稀有型”",
+  "zh-Hant": "修正了畫面說明中的錯字（數量曲線的範圍・型的頻率・NJS・查看衍生期間的說明等）。區間的「擴展到稀有型」已統一為「擴展到極稀有型」的名稱"
+ },
+ {
+  "ja": "履歴の窓で、名前の長い版（難易度を展開した版など）があると、右端の「☆」「消す」が窓の外に隠れたのを直しました",
+  "en": "Fixed the \"☆\" and \"Delete\" buttons on the right being pushed out of the History window when a version had a long name (such as an expanded version)",
+  "src": "py:version.py",
+  "zh-Hans": "修正了历史窗口中存在名称较长的版本（如展开难度的版本）时，右端的“☆”“删除”被隐藏到窗口外的问题",
+  "zh-Hant": "修正了歷史視窗中存在名稱較長的版本（如展開難度的版本）時，右端的「☆」「刪除」被隱藏到視窗外的問題"
  }
 ]

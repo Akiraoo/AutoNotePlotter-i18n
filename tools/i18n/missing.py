@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 JPS = re.compile(r'[぀-ヿ一-鿿]')
 TAG = re.compile(r'<[a-zA-Z/!][^<>]*>')
 BS = '\\'
-PY = ['app/*.py', 'automap/library_use.py', 'automap/library_db.py', 'tools/sep_install.py']
+PY = ['app/*.py', 'automap/library_use.py', 'automap/library_db.py', 'automap/version.py', 'tools/sep_install.py']
 
 
 def js_strings(s):
