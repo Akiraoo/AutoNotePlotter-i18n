@@ -21,7 +21,7 @@ const SRC = {saved: ['遊んだ時の譜面', '書き出した時に控えた譜
   folder: ['遊んだ時の譜面', 'Beat Saber の曲のフォルダの今の譜面（遊んだ後にまだ書き出し直していない＝遊んだ時と同じ）'],
   rebuild: ['記録から組み立て', '遊んだ時の譜面の控えが無いので、リプレイの記録のノーツから組み立てる（壁・アーク・チェーンは出ない・音とライトは今の書き出しの物）'],
   none: ['譜面が無い', 'この曲をまだ Beat Saber に書き出していない（音が無いので開けない）'],
-  other: ['BeatSaver の譜面', '開く時に手元の曲のフォルダ（CustomLevels）から同じ譜面を探す。無ければ BeatSaver から取る（ネットが要る・消された版は開けない）']};
+  other: ['BeatSaver の譜面', '開く時に手元の曲のフォルダ（CustomLevels）から同じ譜面を探す。無ければ BeatSaver からダウンロードする（ネットが要る・消された版は開けない）']};
 const MOD = {DA: '消える矢印', FS: '速い曲', SF: 'とても速い曲', SS: '遅い曲', GN: 'ゴーストノーツ', NA: '矢印なし', NB: 'ボムなし',
   NF: 'ノーフェイル', NO: '壁なし', PM: 'プロモード', SC: '小さいノーツ', IF: '1 ミスで終わり', BE: 'バッテリー', OD: '古いドット', SA: '厳しい角度', OP: '1 本セイバー'};
 
@@ -101,7 +101,9 @@ function filtered() {
 function render() {
   const D = DATA, all = V.tab === 'all';
   $('rlDirs').innerHTML = D.dirs.length ? D.dirs.map(x => `<div>${esc(x)}</div>`).join('') + (D.auto ? '<div>（自動で見つけた場所）</div>' : '')
-    : 'リプレイの置き場が見つかりません。BeatLeader の mod の Replays フォルダ（&lt;Beat Saber&gt;\\UserData\\BeatLeader\\Replays）を入れてください。';
+    // 場所の形は app/replays._replays_for が自動で探す形と同じ（ゲームのフォルダ・BSManager の版ごとのフォルダ）
+    : 'リプレイの置き場が見つかりません。BeatLeader の mod の Replays フォルダ（&lt;Beat Saber&gt;\\UserData\\BeatLeader\\Replays・'
+      + 'BSManager なら &lt;BSManager&gt;\\BSInstances\\&lt;版（1.40.8 など）&gt;\\UserData\\BeatLeader\\Replays）を下の欄に書いて「この場所にする」を押してください。';
   if (!D.viewer) msg('BL のリプレイアプリ（app/static/blreplay/）がありません。tools/blreplay_fetch.py で写してください', true);
   const list = filtered();
   if (all) $('rlCount').textContent = `${list.length} 個` + (list.length !== D.replays.length ? `（全部で ${D.replays.length} 個）` : '')
@@ -276,7 +278,8 @@ export async function selfTest(kind) {
   if (kind === 'allq') { $('rlAnp').checked = true; $('rlAnp').onchange(); $('rlQ').value = 'ハロ'; $('rlQ').oninput(); }
   if (kind === 'open') { $('rlList').querySelector('.rlOpen').click(); await new Promise(r => setTimeout(r, 200)); }
   const out = [`行 ${$('rlList').querySelectorAll('tbody tr').length}`, `数: ${$('rlCount').textContent}`, `もっと見る: ${$('rlMore') ? $('rlMore').textContent : '-'}`,
-    $('rlList').innerText.replace(/\s+/g, ' ').trim().slice(0, 600), `知らせ: ${$('rlMsg').hidden ? '-' : $('rlMsg').innerText.trim()}`];
+    $('rlList').innerText.replace(/\s+/g, ' ').trim().slice(0, 600), `知らせ: ${$('rlMsg').hidden ? '-' : $('rlMsg').innerText.trim()}`,
+    `置き場: ${$('rlDirs').textContent.trim()}`];
   const el = document.createElement('pre'); el.id = 'rltestOut'; el.style.display = 'none'; el.textContent = out.join('\n'); document.body.appendChild(el);
   document.title = 'rltest ' + out[0];
 }

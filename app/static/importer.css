@@ -32,6 +32,7 @@
 .impChk{display:block;margin-top:.2rem;color:var(--textdim);cursor:pointer}
 .impFoot{display:flex;gap:.5rem;align-items:center;justify-content:flex-end;margin-top:.3rem}
 .impFoot .sub{margin-right:auto}
+.impFoot button{flex:none;white-space:nowrap}   /* 時間の目安が長くても、ボタンの字は折り返さない（目安の方を折り返す） */
 .impRunHead{display:flex;gap:1rem;align-items:baseline;font-size:1.08rem}
 .impSteps{list-style:none;margin:.2rem 0;padding:0;display:flex;flex-direction:column;gap:.3rem}
 .impSteps li{display:flex;gap:.6rem;align-items:center;color:var(--textmute)}

@@ -369,8 +369,13 @@ def _real():
     lr = info.get('local_root')
     if not lr or not Path(lr).is_dir():
         return None
-    raw = Path(info['raw_root'])
-    reg = {e['name'] for e in (C.read_json(raw / 'local' / 'index.json') or {}).get('folders', [])}
+    # データベースに入っている手元のフォルダ（作った時の手元の譜面）。生データの置き場の登録（local/index.json）は、別の場所へ作った
+    # build_db.py（--db）や fetch.py local が今の手元の譜面で書き直す＝それと比べると、古いデータベースを今の譜面と比べて落ちた（2026-11-16）
+    con = sqlite3.connect(f'file:{p}?mode=ro', uri=True)
+    try:
+        reg = {r[0] for r in con.execute("SELECT folder FROM maps WHERE place = 'local'")}
+    finally:
+        con.close()
     return SimpleNamespace(db=p, local=Path(lr), reg=reg)
 
 

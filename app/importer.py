@@ -353,7 +353,7 @@ def plan(ctx, audio, name, title, artist, bpm=None, lead=None, cover=None, remak
         if not info.get('soundfile'):   # soundfile で読めない形式（m4a 等）は ffmpeg で FLAC にしてから分ける
             ff = shutil.which('ffmpeg')
             if not ff:
-                raise RuntimeError(f'{src.suffix} は ffmpeg が無いと読めない（flac・wav・mp3・ogg にする）')
+                raise RuntimeError(f'{src.suffix} は ffmpeg が無いと読めない（flac・wav・mp3・ogg などにする）')
             tmp = Path(tempfile.mkdtemp(prefix='automap-import-'))
             src = tmp / (Path(audio).stem + '.flac')
             run_cmd(job, [ff, '-nostdin', '-y', '-v', 'error', '-i', audio, '-vn', '-c:a', 'flac', src])
@@ -391,6 +391,8 @@ def plan(ctx, audio, name, title, artist, bpm=None, lead=None, cover=None, remak
         lib = put_library(ctx, res, job, st.get('library')) if st is not None else new_library(ctx, res, job)
         if lib:   # 型のデータベースの絞り込み（app/library.py の compose_extra と同じ渡し方）
             cmd += ['--library', json.dumps(lib, ensure_ascii=False, separators=(',', ':'))]
+            import library as AL   # noqa: E402  （app/ の中）
+            cmd += AL.pick_extra(None, {'library': lib})   # 型の選び方（くじ）も作り直しと同じに（2026-11-17・前は最初の譜面だけ前の選び方だった）
         warm = _Warm(ctx, proj, stems)   # 曲のデータの重い所を、最初の譜面を作っている間に先に（取り込みの後に開くのを待たせない）
         try:
             run_cmd(job, cmd)
@@ -556,7 +558,7 @@ def routes(ctx):
         if not info['seconds']:
             raise ValueError('音源を読めない（形式が違うか壊れている。m4a 等は ffmpeg が要る）')
         if not info['soundfile'] and not shutil.which('ffmpeg'):
-            raise ValueError(f'{p.suffix} は ffmpeg が無いと読めない（flac・wav・mp3・ogg にする）')
+            raise ValueError(f'{p.suffix} は ffmpeg が無いと読めない（flac・wav・mp3・ogg などにする）')
         _LAST_DIR['audio'] = str(p.parent)
         covers = NP.cover_candidates(p)
         _SEEN.update(covers)

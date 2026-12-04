@@ -4,7 +4,7 @@
 // 次に開いた時の初めの値）を commit → 保存してから頼む（PUT /api/work は作業ファイルを丸ごと置き換える＝サーバーでは書かない）。
 // 縦に並ぶ一覧（① 今の難易度・④ 派生ごとの行・進み具合・結果）は全部、上＝一番難しい（Expert+）・下＝一番易しい（Easy）。基準の行も
 // その並びの中の場所に（2026-11-02 利用者「基準の置き場所で Expert+ が真ん中に出て変な感じ」）。横の並び（② ③）も難しい方から。
-// 量の既定の刻み（1段ごとに ±何%）は窓の「既定の刻み」で変えられ、「既定にする」で app/config.local.json の expand_step_pct に書く。
+// 量の既定の刻み（1段ごとに ±何%）は窓の「既定の刻み」で変えられ、「既定にする」で設定（config.path()）の expand_step_pct に書く。
 // 派生は並べて作る（サーバーが job.par に派生ごとの進み具合）。
 // 確かめ用: #xtest&song=曲名（窓を出すだけ・&base=…&up=…&down=… で選んだ所・&step=15 で刻み・&ask で入れ替えの確かめ・&run で
 // 進み具合の見本・&res で結果の見本・&make=Normal,Easy で作り直す難易度・&freq=定番（null＝既定）&hard=ふつう で行の型の範囲・
@@ -15,12 +15,12 @@
 // 量を変えても欄が動かない（renderRows の上の説明）・★は作り終えた派生からサーバーが先に測る（進み具合の表の★・結果の表はすぐ）・
 // 展開し終えたら「閉じる」を強調（renderFoot）。
 import {$, api, S, on, emit, commit, saveWork} from './store.js';
-import {labelShort} from './library.js';
+import {labelShort, ensureOk} from './library.js';
 
 let A = null;          // main.js から渡された口
 let INFO = null;       // GET /api/expand（難易度の一覧・基準・前に展開した設定）
 let LIB = null;        // GET /api/library（★の帯・新しい曲の既定）
-let X = null;          // 窓で選んでいる物 {base, up, down, step（量の既定の刻み %）, rows: {難易度: {pct, mode: 'plan'|'band', stars, make, freq, hard}}}
+let X = null;          // 窓で選んでいる物 {base, up, down, step（量の既定の刻み %）, rows: {難易度: {pct, mode: 'plan'|'band'|'all'（★全部）, stars, make, freq, rarity, hard}}}
 // 選んだ難易度だけ作り直す（2026-11-03 利用者「展開で作り直す時に特定の難易度だけ作り直しできるように」）: 行の make（既定は作り直す。派生を
 // 見ている時に窓を開いたら、見ている難易度だけ）。作り直さない行は今の譜面のまま（サーバーへ送らない・作業ファイルの expand には前に
 // 作った時の設定を残す）。下の難易度を作り直さずに、それより上（基準との間）を作り直すと入れ子がずれ得る＝行に知らせる。
@@ -65,7 +65,7 @@ function build() {
         <span class="sub" id="xpMakeNote"></span></div>
       <div class="xpStep">既定の刻み <input type="number" id="xpStep" min="1" max="50" step="1"> %
         <span class="sub">（量の既定＝1段下ごとに −刻み・1段上ごとに ＋刻み。行で直した量はそのまま）</span>
-        <button id="xpStepSave" title="今の刻みを既定にする（app/config.local.json の expand_step_pct に書く・次に開いた時もこの刻み）">既定にする</button>
+        <button id="xpStepSave" title="今の刻みを既定にする（設定に書く・次に開いた時もこの刻み）">既定にする</button>
         <span class="sub" id="xpStepNote"></span></div>
       <div id="xpRows"></div></div>
     <div id="xpAsk" class="xpAsk"></div>
@@ -95,7 +95,7 @@ async function saveStep() {   // 今の刻みを既定に（設定のほかの�
   try {
     const r = await api('POST', '/api/expand/step', {step_pct: X.step});
     INFO.step_pct = r.step_pct;
-    A.status(`派生の量の既定の刻みを ${r.step_pct}% にした（app/config.local.json）`);
+    A.status(`派生の量の既定の刻みを ${r.step_pct}% にした（設定に保存）`);
   } catch (e) { A.status('既定にできなかった: ' + e.message, true); }
   render();
 }
@@ -180,8 +180,8 @@ function renderBase() {
             title: d === from ? '今の基準（意思入れで作り直している難易度）' : r && r.notes ? `${T(d)} にはもう譜面がある（置くと入れ替えるか聞く）` : `${T(d)} は空`}; }),
       X.base, v => { X.base = v; clampUD(); });
   const occ = rowOf(X.base);
-  $('xpBaseNote').innerHTML = X.base === from ? `基準は <b>${esc(T(from))}</b> のまま（NJS は難易度の設定・無ければ NLM の既定）。`
-    : `基準（今の ${esc(T(from))} の譜面）を <b>${esc(T(X.base))}</b> へ置き直す（クリップ・ライト・NJS・書き出す印ごと）。` +
+  $('xpBaseNote').innerHTML = X.base === from ? `基準は <b>${esc(T(from))}</b> のまま（NJS は NLM で直した値ならそのまま・ほかは 3D で決めた値か★・BPM・難易度の式で書き直す）。`
+    : `基準（今の ${esc(T(from))} の譜面）を <b>${esc(T(X.base))}</b> へ置き直す（クリップ・ライト・NJS・書き出す印ごと。アプリが書いた NJS は置いた先の難易度の式で書き直す）。` +
       (occ && occ.exists && (occ.notes || occ.lights) ? `<br><span class="warnTxt">${esc(T(X.base))} にはもう譜面がある（${occ.notes} ノーツ・${contentText(occ, true).replace(/<[^>]+>/g, '')}）
         ＝展開する時に、入れ替える（今の ${esc(T(X.base))} の譜面は ${esc(T(from))} へ）か聞く。</span>` : '') +
       '<br><span class="sub">意思入れ・作り直し・別の案・履歴は、置き直した難易度で続ける。</span>';
@@ -211,16 +211,37 @@ function rowState(d) {
   return X.rows[d];
 }
 const FREQS = () => (LIB && LIB.freq) || ['定番', 'よくある', '珍しい'];   // automap/library_db.FREQ・HARD（/api/library）
+// 型の頻度の 5 段（2026-11-16 利用者「展開の所の選択肢が少ない」・ライブラリの窓と同じ＝library.js の levelOf・library_use.level_of）:
+// 行は freq と rarity で持つ（定番・よくある＝freq／やや珍しい・珍しい＝freq「珍しい」＋rarity／ごく珍しい＝既定＝freq 無し）
+const LEVELS = () => (LIB && LIB.rarity) || ['定番', 'よくある', 'やや珍しい', '珍しい', 'ごく珍しい'];
+const LEVEL_SUB = {'定番': '多くの曲に出る型だけ', 'やや珍しい': '4 曲以上', '珍しい': '3 曲以上', 'ごく珍しい': '2 曲以上の全部・既定'};
+function levelOfLib(f) {
+  f = f || {};
+  if (f.rarity === 'やや珍しい' || f.rarity === '珍しい') return f.rarity;
+  return f.freq === '定番' || f.freq === 'よくある' ? f.freq : 'ごく珍しい';
+}
+const rowLevel = r => r.freq === undefined ? 'inherit' : levelOfLib(r);
+function setRowLevel(r, v) {   // 'inherit'＝基準と同じ
+  if (v === 'inherit') { r.freq = undefined; r.rarity = undefined; }
+  else if (v === '定番' || v === 'よくある') { r.freq = v; r.rarity = null; }
+  else if (v === 'やや珍しい' || v === '珍しい') { r.freq = '珍しい'; r.rarity = v; }
+  else { r.freq = null; r.rarity = null; }   // ごく珍しい＝既定
+}
 const HARDS = () => (LIB && LIB.hard) || ['やさしい', 'ふつう', '難しい'];
 function baseLibOf(d) {   // 行の型の範囲の元（★の帯まで・型の頻度と難しさを重ねる前）。null＝既定を数えられなかった（曲の設定）・undefined＝まだ数えている
   const r = rowState(d), pl = planOf(d);
   if (r.mode === 'band' && r.stars) return Object.assign({}, (pl && pl.library) || (LIB && LIB.default) || {}, {stars: [...r.stars]});
+  if (r.mode === 'all') { const f = Object.assign({}, (pl && pl.library) || (LIB && LIB.default) || {}); delete f.stars; return f; }   // ★全部＝★で絞らない
   return pl ? (pl.library ? Object.assign({}, pl.library) : null) : undefined;
 }
 function libOf(d) {   // 行の型の範囲（絞り込み・null＝曲の設定）＝元に型の頻度・置き方の難しさを重ねた物（形は library_use.normalize と同じ）
   const r = rowState(d), f = baseLibOf(d);
   if (!f) return f;
-  if (r.freq !== undefined) { if (r.freq) f.freq = r.freq; else delete f.freq; }
+  if (r.freq !== undefined) {   // 派生の行で決めた頻度が勝つ（基準の珍しさの段は行の物に置き換える）
+    delete f.rarity;
+    if (r.freq) f.freq = r.freq; else delete f.freq;
+    if (r.rarity) f.rarity = r.rarity;
+  }
   if (r.hard !== undefined) { if (r.hard && r.hard !== HARDS()[HARDS().length - 1]) f.hard = r.hard; else delete f.hard; }
   return f;
 }
@@ -238,19 +259,24 @@ function keepText(d) {   // その難易度にもう譜面がある時の扱い
 }
 function libOptions(d) {
   const r = rowState(d), pl = planOf(d), bands = (LIB && LIB.bands) || [];
-  const opts = [`<option value="plan" ${r.mode === 'plan' ? 'selected' : ''}>既定: ${esc(pl ? pl.short : '数えている…')}</option>`];
+  // 既定の字は★と時期だけ（2026-11-16 利用者「変な選択肢」＝型の頻度・置き方の難しさは下の別の欄）
+  const def = !pl ? '数えている…' : pl.library ? labelShort(pl.library, pl.auto_years, {band: true}) : pl.short;
+  const opts = [`<option value="plan" ${r.mode === 'plan' ? 'selected' : ''}>既定: ${esc(def)}</option>`];
   bands.filter(b => b.stars).forEach(b => opts.push(`<option value="band:${b.stars.join(',')}" ${r.mode === 'band' && same(r.stars, b.stars) ? 'selected' : ''}>★${esc(b.name)}</option>`));
-  if (r.mode === 'band' && r.stars && !bands.some(b => same(b.stars, r.stars))) opts.push(`<option value="band:${r.stars.join(',')}" selected>★${r.stars[0]}〜${r.stars[1]}</option>`);
+  if (r.mode === 'band' && r.stars && !bands.some(b => same(b.stars, r.stars))) opts.push(`<option value="band:${r.stars.join(',')}" selected>${esc(r.stars[0] <= 0 ? `★〜${r.stars[1]}` : r.stars[1] >= 99 ? `★${r.stars[0]}〜` : `★${r.stars[0]}〜${r.stars[1]}`)}</option>`);
+  // ★全部（2026-11-16 利用者「全部が見当たらない」・ライブラリの窓の帯の「全部」と同じ＝★で絞らない）
+  opts.push(`<option value="all" ${r.mode === 'all' ? 'selected' : ''}>★全部</option>`);
   return opts.join('');
 }
 function overSelects(d) {   // 型の頻度・置き方の難しさ（基準と同じ＝選ばない）。既定を数えている間は選べない
   const r = rowState(d), b = baseLibOf(d), dis = !b ? 'disabled' : '', fq = FREQS(), hd = HARDS();
-  const bf = b && b.freq ? b.freq + 'まで' : '既定', bh = b && b.hard ? b.hard + 'まで' : '全部';
-  // 選んでいる値（'inherit'＝基準と同じ。null の「既定」と見分ける＝same() は undefined と null を同じに見る）
-  const cf = r.freq === undefined ? 'inherit' : r.freq, ch = r.hard === undefined ? 'inherit' : r.hard === null ? hd[2] : r.hard;
+  // 基準の段（2026-11-16・5 段＝library.js の levelOf と同じ: rarity＝やや珍しい・珍しい／freq の「珍しい」・無い＝ごく珍しい）
+  const bf = b ? levelOfLib(b) + 'まで' : '既定', bh = b && b.hard ? b.hard + 'まで' : '全部';
+  // 選んでいる値（'inherit'＝基準と同じ・ほかは段の名前）
+  const cf = rowLevel(r), ch = r.hard === undefined ? 'inherit' : r.hard === null ? hd[2] : r.hard;
   const opt = (v, t, cur) => `<option value='${JSON.stringify(v)}' ${JSON.stringify(v) === JSON.stringify(cur) ? 'selected' : ''}>${esc(t)}</option>`;
-  const fOpts = [opt('inherit', `基準と同じ（${bf}）`, cf), opt(fq[0], fq[0] + 'まで（多くの曲に出る型だけ）', cf),
-    opt(fq[1], fq[1] + 'まで', cf), opt(null, '既定（曲の数に合わせる）', cf), opt(fq[2], fq[2] + 'まで（少ない曲の型も）', cf)].join('');
+  const fOpts = [opt('inherit', `基準と同じ（${bf}）`, cf),
+    ...LEVELS().map(lv => opt(lv, lv + 'まで' + (LEVEL_SUB[lv] ? `（${LEVEL_SUB[lv]}）` : ''), cf))].join('');
   const hOpts = [opt('inherit', `基準と同じ（${bh}）`, ch), opt(hd[0], hd[0] + 'まで（下から 1/3）', ch),
     opt(hd[1], hd[1] + 'まで（下から 2/3）', ch), opt(hd[2], hd[2] + 'まで（全部）', ch)].join('');
   return `<div class="xpOver"><label title="テーマに使う型を、多くの曲に出る型に絞る（珍しい型ほど置き方が独特）">型の頻度 <select class="xpFreq" ${dis}>${fOpts}</select></label>
@@ -259,7 +285,7 @@ function overSelects(d) {   // 型の頻度・置き方の難しさ（基準と�
 function skipText(d) {   // 作り直さない行の説明（今の譜面のまま・前に作った時の設定・入れ子がずれる知らせ）
   const r = after(d), p = prevOf(d);
   const now = !r || !r.exists || !r.notes ? `<b>作らない</b>（${esc(T(d))} はまだ無い）` : `<b>今のまま</b>（ノーツ ${r.notes}）`;
-  const was = p ? `<div class="sub">前に作った時: 量 ${p.ratio != null ? Math.round(p.ratio * 1000) / 10 + '%' : '?'}・${esc(labelShort(p.library))}</div>` : '';
+  const was = p ? `<div class="sub">前に作った時: 量 ${p.ratio != null ? Math.round(p.ratio * 1000) / 10 + '%' : '?'}・${esc(p.library ? labelShort(p.library) : '曲の設定')}</div>` : '';
   return now + was + nestWarn(d);
 }
 function nestWarn(d) {   // 作り直さない下の派生と基準の間に、作り直す派生がある＝入れ子（下の打点が1つ上にもある）がずれ得る
@@ -337,7 +363,7 @@ function renderRows() {
     })()).join('') + '</table>' +
     // 派生の既定（POST /api/expand/plan・型のライブラリで数える）を待つ間は、行を薄く見せて上に「準備中」（行の場所はそのまま取っておく）
     (ready ? '' : `<div class="xpWaitMsg"><span class="genSpin"></span><div><b>準備中</b>…派生ごとの既定（量の割合・型の範囲）を型のライブラリで数えている
-      <div class="sub">この曲で初めて開いた時・基準の置き場所や刻みを変えた時は数秒（2 回目からはすぐ）</div></div></div>`);
+      <div class="sub">この曲で初めて開いた時・基準の置き場所を変えた時は数秒（2 回目からはすぐ）</div></div></div>`);
   el.classList.toggle('xpWait', !ready);
   if (ready) el.classList.remove('xpWaitShow');
   else setTimeout(() => { if (el.classList.contains('xpWait')) el.classList.add('xpWaitShow'); }, 200);   // すぐ返る時はちらつかせない
@@ -355,7 +381,7 @@ function renderRows() {
     q('.xpLib').onchange = e => { const v = e.target.value;
       if (v.startsWith('band:')) { r.mode = 'band'; r.stars = v.slice(5).split(',').map(Number); } else { r.mode = v; r.stars = null; } render(); };
     const pick = v => { v = JSON.parse(v); return v === 'inherit' ? undefined : v; };
-    q('.xpFreq').onchange = e => { r.freq = pick(e.target.value); render(); };
+    q('.xpFreq').onchange = e => { setRowLevel(r, JSON.parse(e.target.value)); render(); };
     q('.xpHard').onchange = e => { r.hard = pick(e.target.value); render(); };
   });
   if (fd) { const n = el.querySelector(`tr[data-d="${fd}"] .xpPct`); if (n) n.focus({preventScroll: true}); }
@@ -422,8 +448,9 @@ function initX() {   // 初めの値: 前に展開した設定（作業ファイ
   const e = INFO.expand, base = INFO.base, rows = {};
   ((e && e.targets) || []).forEach(t => { const o = t.over || {};
     rows[t.diff] = {pct: t.ratio != null && !t.auto_ratio ? Math.round(t.ratio * 1000) / 10 : null,
-                    mode: t.mode === 'band' ? 'band' : 'plan', stars: t.mode === 'band' && t.library ? t.library.stars : null, make: true,   // 前の「今の型」の行は既定に
-                    freq: 'freq' in o ? o.freq : undefined, hard: 'hard' in o ? o.hard : undefined}; });
+                    mode: t.mode === 'band' || t.mode === 'all' ? t.mode : 'plan', stars: t.mode === 'band' && t.library ? t.library.stars : null, make: true,   // 前の「今の型」の行は既定に
+                    freq: 'freq' in o ? o.freq : undefined, rarity: 'rarity' in o ? o.rarity : undefined,
+                    hard: 'hard' in o ? o.hard : undefined}; });
   X = {base, up: 0, down: 0, rows, step: STEP0()};
   if (e && e.base === base) { X.up = e.up || 0; X.down = e.down || 0; }
   else if (!e) X.down = Math.min(2, idx(base));
@@ -479,13 +506,16 @@ function settingOf() {   // 作業ファイルの expand（次に開いた時の
           targets: targetsOf().map(d => {
             const r = rowState(d), pl = planOf(d);
             if (r.make === false) return prevOf(d) || null;
-            const over = {}; if (r.freq !== undefined) over.freq = r.freq; if (r.hard !== undefined) over.hard = r.hard;
+            const over = {}; if (r.hard !== undefined) over.hard = r.hard;
+            if (r.freq !== undefined) { over.freq = r.freq; if (r.rarity) over.rarity = r.rarity; }
             return Object.assign({diff: d, ratio: ratioOf(d), auto_ratio: r.pct == null, mode: r.mode, library: libOf(d) ?? null,
                                   note: r.mode === 'plan' && pl ? pl.note : undefined}, Object.keys(over).length ? {over} : {});
           }).filter(Boolean)};
 }
 async function go() {
   if (RUN || $('xpGo').disabled) return;
+  // 型が足りない派生の行は先に了承を取る（行ごと・2026-11-17。見直しは窓の行で＝ライブラリの窓は開かない）
+  if (!(await ensureOk({what: '展開する', review: false, items: makeOf().map(d => ({library: libOf(d) ?? null, scope: T(d)}))}))) return;
   let body = request(false);
   let dry;
   try { dry = await api('POST', '/api/expand/start', Object.assign({dry: true}, body)); }
@@ -656,8 +686,9 @@ function selfTest(h) {
     clampUD();
     if (g('make') != null) { const ms = g('make').split(','); targetsOf().forEach(d => { rowState(d).make = ms.includes(d); }); }
     targetsOf().forEach(d => { const r = rowState(d);
-      if (g('freq') != null) r.freq = g('freq') === 'null' ? null : g('freq');
-      if (g('hard') != null) r.hard = g('hard'); });
+      if (g('freq') != null) setRowLevel(r, g('freq') === 'null' ? 'ごく珍しい' : g('freq'));   // &freq=段の名前（null＝既定）
+      if (g('hard') != null) r.hard = g('hard');
+      if (g('band') === 'all') { r.mode = 'all'; r.stars = null; } });   // &band=all＝★全部
     render();
     await new Promise(r => setTimeout(r, 2500));
     render();

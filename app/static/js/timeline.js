@@ -1,7 +1,7 @@
 // タイムライン（NLM の NLE のように横に並べた帯）: 上の目盛り・帯（見出しの列＋中身）・下の全体の見取り図。
 // ホイール＝曲の中を横に動く・Ctrl＋ホイール＝拡大縮小・Shift＋ホイール＝帯を上下に。帯の上をドラッグ＝区間を選ぶ（小節の頭にそろう・
 // Alt で拍の頭・Shift で足す）。クリック＝そこへ移る。量のラインはキーフレーム（ダブルクリックで点・ドラッグで動かす・右クリックで切り替え／消す）。
-import {S, $, css, fmt, beatOf, timeOf, BEATS, barIdx, barEndBeat, nearestBar, on, emit, commit, takeSnap, newId, UI, motifForms, formColor, formLabel, formRuns, formDiff, formDeleteItems, DIFF_TEXT, locked, lsGet, lsSet, undo} from './store.js';
+import {S, $, css, fmt, SIGN, beatOf, timeOf, BEATS, barIdx, barEndBeat, nearestBar, on, emit, commit, takeSnap, newId, UI, motifForms, formColor, formLabel, formRuns, formDiff, formDeleteItems, DIFF_TEXT, locked, lsGet, lsSet, undo} from './store.js';
 import {P, STEM, seek, busyPlaying} from './player.js';
 
 let GUT = 132;                       // 見出しの列の幅（表示の大きさで変わる）
@@ -10,7 +10,8 @@ export const V = {t0: -1, span: 30};  // 見えている所（秒）
 const OPEN = {編集: true, 解析: true, 比べる: false};
 let LAYOUT = [];                     // [{n, g, y, h, f, head}]
 let drag = null;
-// ほかの受け持ちが足す帯（区間の点検＝check.js）: {g 帯のグループ, n 名前, h 高さ, f 描く, click(t, e)→true で受けた, hover(t)→見出し（title）}
+// ほかの受け持ちが足す帯（区間の点検＝check.js）: {g 帯のグループ, n 名前, h 高さ, f 描く, click(t, e)→true で受けた, hover(t)→見出し（title）,
+//   tip 左の列の名前に乗せた時の説明}
 const EXT = [];
 export function addLane(g, n, h, f, opt = {}) { EXT.push({g, n, h, f, ...opt}); }
 // ほかの受け持ちが今ある帯に重ねる印（決めの場所＝check.js）: {n 帯の名前, f 描く（帯と同じ引数・帯の後に描く）,
@@ -38,6 +39,39 @@ function lanes() {
   if (cmpL.length) group('比べる', cmpL);
   let y = 0; L.forEach(l => { l.y = y; y += l.h + (l.head ? 0 : 3); });
   return L;
+}
+// 帯の見出し（左の列の名前）にマウスを乗せた時の説明（title）。中身はそれぞれの帯を描く所と元のデータ（app/songdata.py・automap/music.py・
+// automap/form.py）で確かめた物だけ（2026-11-17）。ほかの受け持ちが足す帯は addLane の opt.tip
+const LANE_TIP = {
+  区間: '区間（結果のファイルのマーカー＝NLM で直せる）。名前の後ろの ★・静・ドラム・歌・ここから はマーカーの書き込み・※ は人のコメント',
+  流れの表: '曲の流れの表のまとまり: 記号（同じ記号＝同じ音楽のくり返し・\' 付き＝似ているが少し違う）＋盛り上がりの段階 0〜3（明るいほど高い）。'
+    + "クリック＝そのまとまりを選ぶ・ダブルクリック＝同じ記号のまとまり（' 付きも）を全部選ぶ",
+  意思入れ: '付けた指示の区間（橙＝指示・青＝案／型の幅／★の帯だけ・灰＝休み／そのまま残す・同じ振りは形ごとの色）。クリック＝直す・右クリック＝直す／消す',
+  量のライン: '量のライン（50〜200%・ダブルクリック＝点を置く・ドラッグ＝点を動かす・右クリック＝段／なめらかの切り替え・点を消す）。'
+    + '背景の濃淡と数字＝今の譜面の小節ごとの 1 秒のノーツの数（濃いほど多い）・橙の網掛け＝量のラインを変えてまだ作り直していない小節',
+  作った譜面: '見ている難易度の譜面（赤＝左手・青＝右手・縦は段）とクリップ: 緑＝作ったまま（作り直すと入れ替わる）・✎ 橙＝NLM で直した・🔒＝固定・'
+    + '👤 青＝自分のクリップ（どれも作り直しで残る）・赤い斜線＝NLM で消した所（空のまま）。下の端の色の帯と札（自動1 手本 など）＝同じ音楽の区間（自動の同じ振り）',
+  くり返し伴奏: '小節ごとの伴奏（和音）のくり返しの記号。同じ字＝似た伴奏の小節（転調した所は元の調に戻して比べる）',
+  くり返し歌: '小節ごとの歌（音名）のくり返しの記号。同じ字＝似た歌の小節（転調した所は元の調に戻して比べる）',
+  調のずれ: '調のずれ（曲の頭の調から半音いくつ上か・下か）。転調した所に出る',
+  ドラムの勢い: 'ドラムの勢い（ドラム全体の大きさとシンバルの響き・小節ごと）。縦の線＝ドラムの打ち方の変わり目',
+  途切れ: '音が一回途切れる所（区切り）。赤＝ドラムもその他の楽器も途切れる・橙＝ドラムだけ途切れる（1 拍以上）',
+  歌の広がり: '歌の左右の広がり（エコー・コーラスで高くなる・歌のある小節だけ）',
+  楽器の多さ: 'その他の楽器（歌・ドラム・ベースの外）の多さ＝鳴っている周波数の帯の数（小節ごと）',
+  旋律楽器: '旋律楽器らしさ（その他の音で高さがはっきり 1 つに決まる割合）。紫＝歌のある小節（歌に重ねる）・緑＝歌の無い小節（歌の代わり）',
+  歌の高さ: '拾った歌の音符（縦＝高さ・横＝長さ・C の線＝オクターブ・濃いほど大きい声）',
+  歌の大きさ: '分けた歌の音の大きさ',
+  ドラム打点: 'ドラムの打点の候補（ハイハット・スネア・キック・高さ＝強さ）',
+  ドラム: '分けたドラムの音の大きさ',
+  その他: '分けたその他の楽器（歌・ドラム・ベースの外）の音の大きさと立ち上がり（縦の線＝打点の候補・高さ＝強さ）',
+  ベース: 'ベースの大きさと立ち上がり（打点の元にだけ使う・盛り上がりには使わない）',
+};
+function laneTip(l, x) {
+  if (!l) return '';
+  if (l.head) return x <= headTextEnd(l) ? `押すと「${l.g}」の帯を${OPEN[l.g] ? '畳む' : '開く'}` : '';
+  if (x >= GUT) return '';
+  const ex = EXT.find(q => q.n === l.n);
+  return (ex && ex.tip) || LANE_TIP[l.n] || '';
 }
 
 // ---- 座標 ----
@@ -296,15 +330,19 @@ function laneChart(g, X, y, h, t0, t1) {
 function summary(set) {
   const out = [];
   const ab = {source: v => '元:' + ({vocal: '歌', drums: 'ドラム', bass: 'ベース', inst: '楽器', 'vocal+drums': '歌＋ドラム'}[v] || v), amount: v => '量' + (v > 0 ? '+' : '−') + Math.abs(v),
-    snare: v => 'スネア' + v, kick: v => 'キック' + v, fill: () => '空き埋め', vsnap: v => v ? '歌を拍に' : '歌を寄せない', rest: () => '休み', hands: v => '両手' + (v > 0 ? '+' : '−') + Math.abs(v),
-    speed: v => '速さ' + (v > 0 ? '+' : '−') + Math.abs(v)};
+    snare: v => 'スネア' + v, kick: v => 'キック' + v, fill: () => '空き埋め', vsnap: v => v ? '歌を拍に' : '歌を寄せない', rest: () => '休み', keep: () => 'そのまま残す',
+    hands: v => '両手' + SIGN(v), speed: v => '速さ' + SIGN(v),
+    // 置き方の指示（inspector.js の AB と同じ字・2026-11-17 前は無く、これだけの指示の帯が「（指示なし）」と出た）
+    move: v => '動き' + SIGN(v), width: v => '横' + SIGN(v), height: v => '高さ' + SIGN(v), diag: v => '斜め' + SIGN(v), turn: v => '向き' + SIGN(v),
+    variety: v => '型' + SIGN(v), bigmove: () => '大技'};
   Object.entries(set).forEach(([k, v]) => { if (ab[k]) out.push(ab[k](v)); });
   if (set.variant != null) out.push('案 ' + set.variant);   // 別の案で選んだ案
-  if (set.rare) out.push('珍しい型まで');   // 型の幅（inspector.js の CTRL）
+  if (set.rare) out.push('ごく珍しい型まで');   // 型の幅（inspector.js の CTRL）
   if (set.band != null) out.push(Array.isArray(set.band) ? (set.band[0] <= 0 && set.band[1] >= 99 ? '★全部' : set.band[0] <= 0 ? `★〜${set.band[1]}` : set.band[1] >= 99 ? `★${set.band[0]}〜` : `★${set.band[0]}〜${set.band[1]}`)
     : `★${Math.abs(set.band)}段${set.band > 0 ? '↑' : '↓'}`);   // ★の帯（inspector.js の bandText の短い形）
   if (set.kime) out.push(set.kime > 0 ? '決め入れる' : '決め入れない');
   if (set.motif) out.push(`同じ振り「${set.motif.group}」${set.motif.mode === 'arrange' ? '（アレンジ' + (set.motif.extra != null ? '・量' + (set.motif.extra > 0 ? '+' : set.motif.extra < 0 ? '−' : '') + Math.abs(set.motif.extra) : '') + '）' : ''}`);
+  if (set.comment) out.push('※' + set.comment);
   return out;
 }
 function stripes(g, x0, y, w, h) {   // アレンジの形（B）の目印の斜めの縞
@@ -504,7 +542,7 @@ export function init() {
     const otip = op ? OVL.reduce((s, o) => s || (o.n === l.n && o.hover ? o.hover(tAt(x), op) || '' : ''), '') : '';   // 重ねた印の見出し
     const lc = x < GUT && inLineClear(l, x, y);   // 量のラインの「全部消す」
     cv.style.cursor = (l && l.head && x <= headTextEnd(l)) || otip || (lc && lineClearOn()) ? 'pointer' : '';
-    const ex = l && !l.head && x >= GUT && EXT.find(q => q.n === l.n), tip = lc ? lineClearTip() : otip || (ex && ex.hover ? ex.hover(tAt(x)) || '' : '');   // 足した帯の数字（title）
+    const ex = l && !l.head && x >= GUT && EXT.find(q => q.n === l.n), tip = lc ? lineClearTip() : otip || (ex && ex.hover ? ex.hover(tAt(x)) || '' : '') || laneTip(l, x);   // 足した帯の数字（title）・見出しの説明
     if (cv.title !== tip) cv.title = tip;
     if (lc !== lcHover) { lcHover = lc; draw(); }
     const r = l && l.n === '意思入れ' && x >= GUT ? rangeAtT(tAt(x)) : null, id = r ? r.id : null;   // 指している同じ振りの形を光らせる

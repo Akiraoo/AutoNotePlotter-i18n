@@ -152,8 +152,19 @@ def test_same_as_projects_made_with_nlm():
     if not pairs:
         pytest.skip('NLM で作った元のプロジェクトと音源が無い')
     for pj, src in pairs:
-        nl = nlmf.load(pj)
+        nl = _as_new_nlm(nlmf.load(pj))
         assert NP.compare(NP.build(src, nl['analysis']), nl) == [], pj.name
+
+
+def _as_new_nlm(nl):
+    """NLM d8e2349（2026-11-15）より前に作ったプロジェクトは、難易度の土台に lightTranslationEventBoxGroups が無い（前の雛形 EMPTY_V3 に
+    無かった・v3.2.0 で必須）。今の NLM の雛形と同じく足してから比べる（compare は項目の順を見ない）。今の NLM で作った物とは足さずに
+    全く同じ（2026-11-15 に TORIHADA を見えない NLM で作り直して確かめた）"""
+    for d in (nl.get('difficulties') or {}).values():
+        b = d.get('base')
+        if isinstance(b, dict) and 'lightTranslationEventBoxGroups' not in b:
+            b['lightTranslationEventBoxGroups'] = []
+    return nl
 
 
 # ---- 音源の場所（NLM が開いただけで読める場所・2026-11-03 案 A） ----

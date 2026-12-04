@@ -3,9 +3,9 @@
 必ず同じ向きの振り（無理なく置ける）。
 
 人のランク譜面（★5〜8.5）は短い往復のくり返しに入る振りが 17%（中央値）、利用者の手本 Kings & Queens は 36%（上位 7%）。リズムの型と同じ音楽の
-区間のくり返し（6.31）を入れたパピヨンは 20%・息つぎ（relief）を足しても 26%（息つぎは易しい所だけ・同じ振りの区間には入らない）。
+区間のくり返し（6.31）を入れたパピヨンは 20%（試しの緩急の息つぎを足しても 26%・緩急は 2026-11-18 に除いた）。
 区間は小節の頭から 1〜2 小節。片手の打点が MIN_SWINGS 以上で、印を付けてよい打点（片手・決めたノーツ無し・受け渡し無し・同じ振りの写す側
-無し・息つぎ無し）が 8 割以上の所から、種と拍で決まるくじで、片手の振りの SHARE に届くまで選ぶ。同じ振りの手本の区間にも付く（写した回にも出る）。
+無し）が 8 割以上の所から、種と拍で決まるくじで、片手の振りの SHARE に届くまで選ぶ。同じ振りの手本の区間にも付く（写した回にも出る）。
 """
 from bisect import bisect_right
 
@@ -22,7 +22,7 @@ def _u(seed, beat, salt):
 
 
 def _ok(ev):
-    return (ev.hands == 1 and not ev.fix and not ev.relief and ev.want is None and ev.hoflex is None
+    return (ev.hands == 1 and not ev.fix and ev.want is None and ev.hoflex is None
             and not getattr(ev, 'no_ho', False) and ev.loop is None)
 
 
@@ -43,7 +43,7 @@ def plan(events, bars, seed=1, share=SHARE, keep=None, touch=()):
     for b0, b1 in kept:
         lo, hi = bisect_right(beats, b0 - EPS), bisect_right(beats, b1 - EPS)
         for e in events[lo:hi]:
-            if e.hands == 1 and not e.relief and e.hoflex is None and not getattr(e, 'no_ho', False) and e.loop is None \
+            if e.hands == 1 and e.hoflex is None and not getattr(e, 'no_ho', False) and e.loop is None \
                     and (not e.fix or getattr(e, 'anchored', False)):
                 e.loop = b0
                 marked += not e.echo

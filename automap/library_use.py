@@ -126,6 +126,9 @@ def normalize(f):
     out['diffs'] = d or list(library_db.DEFAULT_DIFFS)
     if f.get('freq') in library_db.FREQ:   # 無い＝既定（曲の数に合わせたしきい値）・「珍しい」＝少ない曲にしか出ない型も（theme.thresholds）
         out['freq'] = f['freq']
+    if f.get('rarity') in RARE_STEPS:   # 「やや珍しい（4 曲〜）」「珍しい（3 曲〜）」まで（2026-11-16・freq は「珍しい」＝書き出しは珍しいの全部）
+        out['freq'] = library_db.FREQ[2]
+        out['rarity'] = f['rarity']
     if f.get('hard') in library_db.HARD[:-1]:   # 「難しいまで」＝全部
         out['hard'] = f['hard']
     for k in ('mappers', 'exclude_mappers'):
@@ -134,6 +137,24 @@ def normalize(f):
     if 'approx' in f and f['approx'] is not None:
         out['approx'] = bool(f['approx'])
     return out
+
+
+RARE_STEPS = library_db.RARITY[2:4]   # 設定の rarity に入れる段（やや珍しい・珍しい）。定番・よくあるは freq・ごく珍しいは既定と「珍しい」
+
+
+def level_of(f):
+    """絞り込み → 使ってよい珍しさの段（library_db.RARITY の名前・くじで一番盛り上がる所の上限）。rarity があればそれ・freq の定番／よくあるはそのまま・
+    無い（既定）・「珍しい」はごく珍しい（2 曲以上の全部・2026-11-16 利用者「5 段から選ぶ」）"""
+    f = f or {}
+    if f.get('rarity') in RARE_STEPS:
+        return f['rarity']
+    return f['freq'] if f.get('freq') in library_db.FREQ[:2] else library_db.RARITY[-1]
+
+
+def level_text(f):
+    """型の頻度の説明（「よくあるまで」・既定は「ごく珍しいまで（既定）」）"""
+    lv = level_of(f)
+    return f'{lv}まで' + ('（既定）' if not (f or {}).get('freq') and not (f or {}).get('rarity') else '')
 
 
 def label(f, short=False):
@@ -154,8 +175,8 @@ def label(f, short=False):
             parts.append('時期自動' + (f'（{years_text(ys, True)}）' if ys else ''))
         elif ys:
             parts.append(years_text(ys, True))
-        if f.get('freq'):
-            parts.append(f'{f["freq"]}まで')
+        if f.get('freq') or f.get('rarity'):
+            parts.append(f'{level_of(f)}まで')
         if f.get('hard'):
             parts.append(f'{f["hard"]}まで')
         return ' '.join(parts)
@@ -164,8 +185,7 @@ def label(f, short=False):
                                          f'（この曲は {years_text(ys)} 年）' if ys else '')) if auto else
                  f'{years_text(ys)} 年' if ys else '年は全部')
     parts.append('／'.join(DIFF_TEXT.get(d, d) for d in f.get('diffs') or library_db.DEFAULT_DIFFS))
-    parts.append('型の頻度は珍しいまで（少ない曲にしか出ない型も）' if f.get('freq') == '珍しい' else
-                 f'型の頻度は{f["freq"]}まで' if f.get('freq') else '型の頻度は既定（曲の数に合わせる）')
+    parts.append('型の頻度は' + level_text(f))
     parts.append(f'置き方の難しさは{f["hard"]}まで' if f.get('hard') else '置き方の難しさは全部')
     if f.get('mappers'):
         parts.append('作者 ' + '・'.join(f['mappers']))
@@ -364,16 +384,21 @@ def resolve(spec, song, seed=1, counts=None, center_counts=None):
     return {k: v for k, v in f.items() if k not in ('years', 'auto_v')}
 
 
-def export(spec):
+def export(spec, pick='fit'):
     """絞り込み → 型（library_db.export_themes の形＋library.stats）。使えない（データベースが無い・版が合わない・使える型が MIN_THEMES より
-    少ない）時は Unavailable（止める・前は cache/themes.json に戻して作っていた）。時期が自動のまま来たら（resolve していない）年は絞らない"""
+    少ない）時は Unavailable（止める・前は cache/themes.json に戻して作っていた）。時期が自動のまま来たら（resolve していない）年は絞らない。
+    pick＝型の選び方（'lottery'＝使える型はくじの候補＝選んだ段までの 2 曲以上の型で数える・2026-11-17 くじに一本化）"""
     from . import theme
     f0 = filters_of(spec)
     f = concrete(f0)
     auto = f0.get('years') == AUTO or bool(f0.get('auto_years'))
     try:
         lib = library_db.export_themes(f)
-        n = len(theme.load_themes(lib))
+        if pick == 'lottery':
+            from . import lottery
+            n = lottery.level_counts(lib)[library_db.RARITY.index(level_of(f0))]
+        else:
+            n = len(theme.load_themes(lib))
         if n < MIN_THEMES:
             raise ValueError(f'絞り込み（{label(f, True)}）の中で使える型が {n} しか無い・曲 {lib.get("songs")}＝絞り込みをゆるめる')
         lib['library']['stats'] = brief(library_db.diff_stats(f))
@@ -410,8 +435,10 @@ def counts(f):
     f = f or concrete(DEFAULT)
     lib = library_db.export_themes(f)
     hm, pm = theme.thresholds(lib)
+    from . import lottery
     return {'source': 'db', 'songs': lib.get('songs'), 'hands': len(lib['hands']), 'pairs': len(lib['pairs']),
             'once': len(lib.get('once') or []), 'themes': len(theme.load_themes(lib)), 'min': [hm, pm],
+            'lot_levels': lottery.level_counts(lib), 'level': level_of(f),   # くじの候補の数（段ごと）・選んだ段（2026-11-17）
             'stats': brief(library_db.diff_stats(f)), 'built_at': (lib.get('library') or {}).get('built_at')}
 
 

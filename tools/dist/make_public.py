@@ -153,6 +153,15 @@ def main(argv=None):
     if not re.fullmatch(r'v\d+\.\d+\.\d+', ver or ''):
         print(f'VERSION（{ver!r}）が読めません', file=sys.stderr)
         return 1
+    if not a.check:   # 公開する版の変更点（更新の窓に出る・automap/version.py の CHANGES）とリリースノートの節が要る
+        head = version.CHANGES[0] if version.CHANGES else (None, [])
+        if head[0] != ver or not head[1]:
+            print(f'止めました: automap/version.py の CHANGES の頭に {ver} の変更点がありません（利用者に関係する直しを 1 行ずつ書いてから）', file=sys.stderr)
+            return 1
+        notes = (ROOT / 'docs' / 'リリースノート.md').read_text(encoding='utf-8')
+        if not re.search(r'^## ' + re.escape(ver) + r'\b', notes, re.M):
+            print(f'止めました: docs/リリースノート.md に「## {ver}」の節がありません', file=sys.stderr)
+            return 1
     try:
         new, made = make(ROOT, ver, check_only=a.check)
     except PublicError as e:

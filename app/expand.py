@@ -2,7 +2,7 @@
 server.py の connect() が routes(ctx) を呼んでつなぐ（ctx＝server モジュール）。画面は static/js/expand.js。
 
 - 派生は「展開する」を押した時だけ作り直す（基準を作り直しても派生はそのまま）。派生ごとに compose を1つ
-  （`ctx.compose_cmd(写し, 表, out=写し, diff=派生, extra=['--derive-from', 基準, '--ratio', 割合, '--library', JSON])`・COMPOSE_EXTRA は付けない）。
+  （`ctx.compose_cmd(写し, 表, out=写し, diff=派生, extra=['--derive-from', 基準, '--ratio', 割合, '--library', JSON])`・COMPOSE_EXTRA は付けない＝型の選び方（くじ）だけ library.pick_extra を足す・2026-11-17）。
   基準の報告があれば `--base-report`（写しの隣には無い＝同じ音楽の区間の組を派生でもそろえる・automap/derive.py の rep_groups・2026-11-11）。
   派生の難易度にもう譜面があれば、作る側の決まりどおり作ったままのクリップだけ入れ替える（NLM で直した・固定・利用者のクリップは残る）。
 - **派生は並べて作る**（2026-11-02 利用者「展開する難易度を並列で計算できるように。データが混ざらないように注意」）: 派生ごとに結果のファイルの
@@ -32,13 +32,14 @@ server.py の connect() が routes(ctx) を呼んでつなぐ（ctx＝server モ
   難易度のキーを含む＝付け直さないと全部「手で直した」に見え、次の作り直しで入れ替わらない）。保存は `ctx.cli._save`（書いた時の指紋も）。
   作業ファイルの diff（基準）は画面が変えて保存してから始める（PUT /api/work は作業ファイルを丸ごと置き換える＝ここでは書かない）。
 - 作業ファイルの expand（最後に展開した設定・画面が書く）: {at, from, base, up, down, step_pct, targets: [{diff, ratio, auto_ratio,
-  mode: 'plan'|'band', library（絞り込み・null＝曲の設定）, over: {freq, hard}（行で選んだ型の頻度・置き方の難しさ・選んだ物だけ）}]}。
+  mode: 'plan'|'band'|'all'（★全部＝★で絞らない）, library（絞り込み・null＝曲の設定）, over: {freq, rarity, hard}（行で選んだ型の頻度
+  （5 段＝freq と珍しさの段 rarity）・置き方の難しさ・選んだ物だけ）}]}。
   前の mode 'themes'（今の型）は除いた（画面は既定の行として読む）。
   auto_ratio＝量を既定のまま（次に開いた時はその時の刻みの既定）。画面で「作り直す」を外した派生は送らない（今の譜面のまま・expand には
   前に作った時の設定を残す・2026-11-03）＝ここは送られた派生だけを作る。
-- 型の範囲の時期が自動（years＝'auto'・library_use.AUTO）: 派生の既定は、年を絞らずに
-  派生の★の帯を決めてから、その帯でのこの曲の時期で derive.default_plan に数えさせ、派生の型の範囲は時期を自動のまま compose へ渡す
-  （compose が派生の★の帯で同じ決まりで置き換える・_plan_auto）。
+- 型の範囲の時期が自動（years＝'auto'・library_use.AUTO）: 派生の既定は、derive.default_plan が数える絞り込みのどれもこの曲の時期に
+  置き換えてから数え（くじ・2026-11-18・前の選び方は年を絞らずに★の帯を決めてからその帯の時期でもう一度）、派生の型の範囲は時期を
+  自動のまま compose へ渡す（compose が派生の★の帯で同じ決まりで置き換える・_plan_auto）。
   画面に出す短い説明・数は、その派生の絞り込みをこの曲で置き換えた物（compose と同じ）。
 
 受け口:
@@ -197,12 +198,15 @@ def _short(f, song):
     return LU.label(f, True)
 
 
-def _plan_auto(base, target, library, step, song):
+def _plan_auto(base, target, library, step, song, pick='lottery'):
     """時期が自動の曲の派生の既定: 派生の型の範囲は時期を自動のまま compose へ（compose が派生の絞り込み＝★の帯をずらした物で
-    この曲の時期に置き換える。★の帯で年ごとの曲の数が変わる＝基準と違う時期になり得る）。ここも同じ決まりで:
-    ① 年を絞らずに derive.default_plan で派生の★の帯を決める ② その絞り込みでのこの曲の時期（app/library.auto_view）
-    ③ その時期でもう一度 derive.default_plan（低い難易度を足すか・★の上を戻すかをその時期の型の数で決める）。
-    auto_years＝派生の絞り込みでのこの曲の時期（compose と同じ）。③ で★が変わって時期も変われば数え直して note に足す"""
+    この曲の時期に置き換える。★の帯・難易度で年ごとの曲の数が変わる＝基準と違う時期になり得る）。
+    くじ（2026-11-18）: derive.default_plan が数える絞り込みのどれも、この曲の時期（app/library.auto_view＝compose と同じ決まり）に
+    置き換えてから数える（view）＝易しい譜面を足すか・★の上を戻すかを、compose が実際に使う年の候補の数で決める（前は年を選び直す前の
+    数で決め、足した後で年が変わって候補が 48 → 25 に減る所があった＝Ricky Martin の Easy の試算）。
+    前の選び方: ① 年を絞らずに derive.default_plan で派生の★の帯を決める ② その絞り込みでのこの曲の時期
+    ③ その時期でもう一度 derive.default_plan。③ で★が変わって時期も変われば数え直して note に足す。
+    auto_years＝派生の絞り込みでのこの曲の時期（compose と同じ）"""
     from automap import derive
     import library as AL   # noqa: E402
 
@@ -214,6 +218,18 @@ def _plan_auto(base, target, library, step, song):
         lib = LU.normalize(lib)
         return (lib,) + AL.auto_view(lib, song)
     f0 = LU.concrete(LU.normalize(library))
+    if pick == 'lottery':
+        av = {'auto_v': library['auto_v']} if isinstance(library, dict) and library.get('auto_v') else {}
+        view = lambda f: AL.auto_view(LU.normalize(dict(f, years=LU.AUTO, **av)), song)[0]   # noqa: E731
+        r0 = dict(derive.default_plan(base, target, f0, step, pick='lottery', view=view))
+        if not isinstance(r0.get('library'), dict):
+            return r0
+        lib, tf, got, shown = auto_of(r0)
+        r0['library'], r0['auto_years'] = lib, got
+        r0['lib_note'] = '・'.join(filter(None, [r0.get('lib_note'), f'時期はこの曲の自動（この★の帯で {LU.years_text(got)} 年）' if got else
+                                                 '時期は自動（年ごとの曲の数を数えられないので年は絞らない）']))
+        r0['short'] = LU.label(shown, True)
+        return r0
     r0 = dict(derive.default_plan(base, target, f0, step))
     if not isinstance(r0.get('library'), dict):   # 型の範囲が無い（数えられない）
         return r0
@@ -242,13 +258,16 @@ def default_plan(base, target, library, step=None, song=None):
     数えるのに 0.3〜1.4 秒かかるので覚えておく（量の刻みに依らない）。量と note の頭は刻み（step・None＝設定の刻み）から。
     song＝曲の名前（型の範囲の時期が自動の時に、この曲の時期で数える）"""
     from automap import derive
+    import library as AL   # noqa: E402
     step = step_pct() if step is None else step
+    pick = AL.pick_state()['mode']   # くじ（既定）は派生が実際に引くくじの候補で数える・前の選び方は前の数（2026-11-18）
     auto = isinstance(library, dict) and library.get('years') == LU.AUTO
-    key = (base, target, json.dumps(library, sort_keys=True, ensure_ascii=False), _db_stamp(), song if auto else None)
+    key = (base, target, json.dumps(library, sort_keys=True, ensure_ascii=False), _db_stamp(), song if auto else None, pick)
     with _PLAN_LOCK:
         r0 = _PLANS.get(key)
     if r0 is None:
-        r0 = _plan_auto(base, target, library, step, song) if auto else dict(derive.default_plan(base, target, library, step))
+        r0 = (_plan_auto(base, target, library, step, song, pick) if auto else
+              dict(derive.default_plan(base, target, library, step, pick=pick)))
         if 'short' not in r0:
             r0['short'] = LU.label(r0.get('library'), True)
         with _PLAN_LOCK:
@@ -731,6 +750,8 @@ def run_all(job, p, dst, ts, tf):
                 extra += ['--derive-with', ','.join(f'{e}={r:g}' for e, r in dep[d]['with'].items())]
             lib = t['library'] or song_lib   # 行の型の範囲（無い＝数えられなかった＝曲の設定）
             extra += ['--library', json.dumps(lib, ensure_ascii=False, separators=(',', ':'))]
+            import library as AL   # noqa: E402  （app/ の中）
+            extra += AL.pick_extra(None, {'library': lib})   # 型の選び方（くじ）も基準と同じに・決めも入る（2026-11-17 利用者「派生もくじに」・案 A）
             if nb is not None:   # 派生の NJS＝基準の決めた値＋（派生の式 − 基準の式）（基準の式は 1 回だけ測って渡す）
                 extra += ['--njs-base', f'{nb:g}'] + (['--njs-base-formula', f'{fb:g}'] if fb is not None else [])
             cmd = C.compose_cmd(cp, tf, out=cp, diff=d, extra=extra)

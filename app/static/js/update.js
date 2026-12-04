@@ -132,7 +132,9 @@ function showNew(j) {
   if (!(j.notes || []).length) box.appendChild(el('p', 'sub', '変更点の情報がありません。'));
   const row = $('upBtns');
   if (j.auto === 'ok') {
+    // 要る空き（j.need＝サーバーの update.SPACE_FACTOR 倍＝ダウンロードの前に確かめる値と同じ）
     b.appendChild(el('p', 'upHint', `「更新する」を押すと、ダウンロード（${mb(j.size)}MB）してから、アプリを終わって新しい版に置き換え、再起動します（1〜2 分）。` +
+      (j.need ? `アプリのあるドライブに、展開と合わせて空きが約 ${Math.ceil(j.need / 1e6)}MB 要ります。` : '') +
       '作業フォルダ（作った譜面・分けた音）・設定・音を分ける部品はそのまま残ります。前の版は、アプリのフォルダの中の「_previous_版」に 1 つだけ残ります。'));
     if (!strong(j)) btn(row, 'この版は飛ばす', '', () => skip(j.latest)).title = '起動した時にはこの版を知らせません（この窓の「更新を確認」からはいつでも更新できます）';
     btn(row, 'あとで', '', () => { $('upTitle').textContent = 'アプリの更新'; close(); });
@@ -285,12 +287,13 @@ export function init(app) {
 
 // ---- 確かめ（#uptest=new|win|run|latest|dev|done|error|busy|manual|urgent|urgent-win|selfng|selfng-win|selfngonly|offline）----
 export async function selfTest(kind) {
-  const [k, sub] = String(kind || 'new').split('-');   // urgent-win＝急ぎの知らせから窓を開いた所
+  kind = String(kind || 'new').split('&')[0];   // #uptest=win&song=…（後ろの & から先は入口の引数でない）
+  const [k, sub] = kind.split('-');   // urgent-win＝急ぎの知らせから窓を開いた所
   const base = {ok: true, current: 'v1.0.0', distributed: true, auto_check: true, skip: null, justUpdated: null, ready: null, job: null,
     self_ng: false, ng_why: '', ng_at: null, known_latest: null, urgent: false, urgent_why: ''};
   const notes = [{version: 'v1.1.0', ja: ['難易度の展開を速くした', '「更新」の窓を足した']}, {version: 'v1.0.1', ja: ['曲の取り込みの不具合を直した']}];
   const NGWHY = '曲の取り込みで、分けた音が少しずれる不具合があります';
-  let found = {ok: true, current: 'v1.0.0', latest: 'v1.1.0', newer: true, notes, size: 181.4e6, auto: kind === 'manual' ? 'readonly' : 'ok', ready: false,
+  let found = {ok: true, current: 'v1.0.0', latest: 'v1.1.0', newer: true, notes, size: 181.4e6, need: 181.4e6 * 4, auto: kind === 'manual' ? 'readonly' : 'ok', ready: false,
     urgent: k === 'urgent', urgent_why: k === 'urgent' ? '音を分ける部品の脆弱性を直しました' : '', self_ng: k.startsWith('selfng'), ng_why: k.startsWith('selfng') ? NGWHY : '',
     ng_changed: false};
   if (k === 'selfngonly') found = {...found, latest: 'v1.0.0', newer: false, notes: []};

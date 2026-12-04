@@ -207,6 +207,10 @@ summary{cursor:pointer;color:var(--textdim);font-weight:700;padding:.25rem 0}
 #status.bad{color:#ff6b6b}
 #foot .sub{margin-left:auto}
 #foot select{padding:0 .4rem}
+#foot label{flex:none;white-space:nowrap}
+#foot #status{flex:none;max-width:60%}   /* 知らせは縮めない（長い時だけ 6 割の幅で折り返す）＝操作の案内の方を省く */
+/* 操作の案内: 1 行のまま、狭い窓では後ろを「…」で省く（全文は title）＝下の列が折り返して高くならない。縮むのはこれが先 */
+#foot .footHelp{flex:0 100 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .ctx{position:fixed;display:none;z-index:50;background:var(--panel2);border:1px solid var(--widget2);border-radius:.55rem;padding:.3rem;box-shadow:0 6px 20px #000a;min-width:15rem}
 .ctx button{display:block;width:100%;text-align:left;background:none;border:none;padding:.45rem .8rem;border-radius:.4rem}

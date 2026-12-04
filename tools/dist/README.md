@@ -22,6 +22,12 @@ py -3.14 -m venv <作業>\venv-build                      # ビルド用（.venv
   しか無い物を見ない）でアプリを起動・`release`＝リリースの前の通しの確かめ（全部のテスト＝曲の解析の答え合わせは控えを使わずに計算 → 作る → check_dist.py → まっさらな設定 → 部品 → デモ曲の取り込み・
   作り直し・★・展開・書き出し → C ドライブ → 更新 → `run/report.md`）。置き場は PC ごと（`--dir` か app/config.local.json の check_dir）。
   リリースの前は `.venv\Scripts\python.exe tools\dist\checkset.py release` が通ることを確かめる。
+- `upgrade_check.py`（2026-11-21）: 前に公開した版からの更新の確かめ。checkset の「更新」は今の版 → 今の版＋1（同じ中身）＝前の版の更新の仕組みと
+  前の版で作ったデータは見ないので、公開した前の版の zip を入れて曲を作り（取り込み・区間の指示・同じ振り・展開の設定・作り直し・展開・書き出し）、
+  前の版の「更新」で今の版（`checkset.py release` が作った `build\release\`）に差し替え、今の版で同じ曲を続ける（作業ファイル・履歴がそのまま・
+  未反映の知らせが出ない・型が足りなくて止まらない・変えた所だけの作り直し・展開・同じフォルダへ書き出し・前の版の履歴を戻す）→ `upgrade/report.md`。
+  前の版の zip と update.json は置き場の `published\<版>\` に控える（`release` を流すと `build\` は今の版で書き換わる）。
+  `.venv\Scripts\python.exe tools\dist\upgrade_check.py --from <置き場>\published\<前の版>`（`release` の後に）。
 - `demo_song.py`: 確かめ・チュートリアル用のデモ曲（自分で合成・80 秒・BPM 120）とカバー画像。
 - `check_dist.py`: 作った物だけで、部品の読み込み（numba の JIT・pythonnet の .NET も）・DLL の足りない物・曲の解析
   （`-m automap.analyze_song` を合成の音で）・サーバー（空の --out・--cache）・画面・止める・（--window）起動用の exe から窓のアプリの
@@ -173,9 +179,9 @@ AutoNotePlotter\
    失敗したら退避した物を戻し、古い版のまま起動し直す（知らせを出す）。記録は `_update\apply.log`。
 5. 起動し直したアプリが `_update\` を片付け（記録は `<LOCALAPPDATA>\AutoNotePlotter\update.log` へ写す）、「〇〇に更新しました」。
 
-公開する時（GitHub への push・リリースは利用者が決める）: automap/version.py の VERSION を上げて CHANGES の頭に変更点・docs/リリースノート.md の
-頭にその版の節 → master にコミット（作業のフォルダをきれいに＝build-info.json の git が -dirty にならない）→ `checkset.py release`（配布物を作るのも
-この中・`<作業>\build\release\` に zip と update.json）→ **公開版**: `tools/dist/make_public.py`（public ブランチに「<版> 公開」の 1 コミットとタグ・
+公開する時（GitHub への push・リリースは利用者が決める）: VERSION は前の公開の直後に上げてある（その版の CHANGES に変更点が溜まっている＝空なら
+make_public.py が止まる）・docs/リリースノート.md の頭にその版の節 → master にコミット（作業のフォルダをきれいに＝build-info.json の git が -dirty にならない）→ `checkset.py release`（配布物を作るのも
+この中・`<作業>\build\release\` に zip と update.json）→ `upgrade_check.py --from <置き場>\published\<前に公開した版>`（前の版からの更新）→ **公開版**: `tools/dist/make_public.py`（public ブランチに「<版> 公開」の 1 コミットとタグ・
 開発の履歴とコミットの文は GitHub に出さない・この PC のユーザーのフォルダ・NAS・メールアドレス・リポジトリの置き場・開発の設定の場所が入って
 いれば止まる・`--check` は検査だけ）→ `git push github public:master` と `git push github <版>`（NAS にも `git push origin public <版>`）→
 zip と update.json の 2 つを、タグ＝版（例 v1.0.1）の**最新**のリリースに添付する（`gh release create v1.0.1 <zip> <update.json> --latest

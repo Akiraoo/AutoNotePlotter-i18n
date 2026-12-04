@@ -11,7 +11,16 @@
   python -I tools/library_build/fetch.py status          取った件数（★の帯・年ごと）と置き場の大きさ
   python -I tools/library_build/fetch.py all [maps の引数]  list → local → meta → maps → rate
 
+ScoreSaber のランク譜面（BeatLeader に無い分を拡張として・2026-11-16・docs/ライブラリ仕様.md 6.13）:
+  python -I tools/library_build/fetch.py sslist [--pages <取ってある一覧のフォルダ>]
+                                                         ScoreSaber のランク譜面の一覧 → ss/pages/（そのままの応答）・ss/_ranked.json（索引）
+  python -I tools/library_build/fetch.py maps --source ss --since 2015 [--pause 2]
+                                                         ScoreSaber でランク・BeatLeader でランクでない版を取る（置き場は同じ maps/）
+  meta は ss/_ranked.json があれば ScoreSaber の版の情報も取る。rate は取った譜面を全部測る（ScoreSaber の★は使わない）。
+  all --source ss は list の後に sslist も通す。
+
 取りに行く間は 1 秒あける（--gap）。429・5xx は間を延ばしてやり直し、続けて 5 回失敗したら止める（次に動かすと続きから）。
+--pause は zip を 1 つ取るたびに足して待つ秒（--gap は前の頼みの始まりから数える＝大きな zip の後はすぐ次を頼む）。
 """
 import argparse
 import json
@@ -71,6 +80,70 @@ def ranked_index(root):
     return d['hashes']
 
 
+# ---- ScoreSaber のランク譜面の一覧（BeatLeader に無い分を拡張として取る・2026-11-16） ----
+
+SS_API = 'https://scoresaber.com/api'
+SS_DIFF = {1: 'Easy', 3: 'Normal', 5: 'Hard', 7: 'Expert', 9: 'ExpertPlus'}
+
+
+def _ss_mode(m):
+    return m[4:] if m.startswith('Solo') else m   # SoloStandard → Standard（BeatLeader の modeName にそろえる）
+
+
+def cmd_sslist(a, root, http):
+    """ScoreSaber のランク譜面の一覧。--pages は取ってある応答のフォルダ（同じ日に取った物を使い回して ScoreSaber に二度聞かない）"""
+    dst = root / 'ss' / 'pages'
+    tmp = root / 'ss' / 'pages.tmp'
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    if a.pages:
+        src = sorted(Path(a.pages).glob('*.json'))
+        if not src:
+            raise SystemExit(f'応答が無い: {a.pages}')
+        for f in src:
+            d = json.loads(f.read_text(encoding='utf-8'))
+            if 'leaderboards' not in d or 'metadata' not in d:
+                raise SystemExit(f'ScoreSaber の一覧の応答でない: {f}')
+            shutil.copyfile(f, tmp / f.name)
+    else:
+        page = 1
+        while True:
+            d = http.json(f'{SS_API}/leaderboards?ranked=true&page={page}&withMetadata=true')
+            C.write_json(tmp / f'{page:04d}.json', d)
+            m = d['metadata']
+            if page % 50 == 0:
+                print(f'  一覧 {min(page * m["itemsPerPage"], m["total"])}/{m["total"]}', flush=True)
+            if page * m['itemsPerPage'] >= m['total'] or not d['leaderboards']:
+                break
+            page += 1
+    lbs, total = {}, None
+    for f in sorted(tmp.glob('*.json')):
+        d = C.read_json(f)
+        total = d['metadata']['total']
+        for x in d['leaderboards']:
+            lbs[x['id']] = x
+    if total and len(lbs) < total * 0.98:
+        raise SystemExit(f'一覧が足りない（{len(lbs)}/{total}）。取り直す')
+    shutil.rmtree(dst, ignore_errors=True)
+    os.replace(tmp, dst)
+    idx = defaultdict(list)
+    for x in lbs.values():
+        df = x['difficulty']
+        idx[x['songHash'].lower()].append([_ss_mode(df['gameMode']), SS_DIFF.get(df['difficulty'], str(df['difficulty'])),
+                                           x.get('stars'), x.get('rankedDate'), x.get('qualifiedDate'), x['id']])
+    t = C.now()
+    C.write_json(root / 'ss' / '_ranked.json', {'fetched_at': t, 'total': total, 'got': len(lbs), 'from_pages': a.pages or None,
+                                                'hashes': idx})
+    bl = set((C.read_json(root / 'bl' / '_ranked.json') or {}).get('hashes', {}))
+    only = sum(1 for h in idx if h not in bl)
+    C.log(root, 'sslist', leaderboards=len(lbs), total=total, hashes=len(idx), ss_only=only, from_pages=a.pages or None)
+    print(f'ScoreSaber のランクの難易度 {len(lbs)}（一覧の数 {total}）・版 {len(idx)}・BeatLeader のランクでない版 {only}')
+
+
+def ss_index(root):
+    return (C.read_json(root / 'ss' / '_ranked.json') or {}).get('hashes', {})
+
+
 # ---- 手元の譜面の登録 ----
 
 def _sig(folder):
@@ -119,7 +192,7 @@ def local_index(root):
 
 def cmd_meta(a, root, http):
     hashes = C.read_json(root / 'meta' / '_hashes.json') or {}
-    want = list(ranked_index(root))
+    want = list(ranked_index(root)) + list(ss_index(root))
     loc = local_index(root)['folders']
     want += [e['hash'] for e in loc if e.get('hash')]
     todo = list(dict.fromkeys(h for h in want if a.refresh or h not in hashes))
@@ -200,18 +273,27 @@ def _extract(zp, dst, limit=1 << 30):
 
 
 def select(a, root):
-    """取る候補: Standard のランクの難易度がある版（--stars の帯に入る物）・アップロード年 --since から・手元に同じ版が無い物（--skip-local）"""
+    """取る候補: Standard のランクの難易度がある版（--stars の帯に入る物）・アップロード年 --since から・手元に同じ版が無い物（--skip-local）。
+    --source ss は ScoreSaber でランク・BeatLeader でランクでない版（ScoreSaber の★は物差しが違うので --stars は効かせない）"""
     ranked = ranked_index(root)
+    if getattr(a, 'source', 'bl') == 'ss':
+        ss = ss_index(root)
+        if not ss:
+            raise SystemExit('ScoreSaber のランク譜面の一覧が無い（先に sslist）')
+        cand = {h: lbs for h, lbs in ss.items() if h not in ranked}
+        use_stars = False
+    else:
+        cand, use_stars = ranked, True
     hashes = C.read_json(root / 'meta' / '_hashes.json') or {}
     have = C.read_json(root / 'maps_index.json') or {}
     local = {e['hash'] for e in local_index(root)['folders'] if e.get('hash')}
     out, skipped = [], Counter()
-    for h, lbs in ranked.items():
+    for h, lbs in cand.items():
         std = [x for x in lbs if x[0] == 'Standard']
-        if a.stars:
+        if a.stars and use_stars:
             std = [x for x in std if a.stars[0] <= x[2] < a.stars[1]]
         if not std:
-            skipped['★の帯の外' if a.stars else 'Standard のランクが無い'] += 1
+            skipped['★の帯の外' if a.stars and use_stars else 'Standard のランクが無い'] += 1
             continue
         m = meta_of(root, hashes, h)
         if not m:
@@ -269,13 +351,17 @@ def cmd_maps(a, root, http):
             continue
         ok = None if kind != 'ok' else (got == h)
         have[h] = {'folder': name, 'key': key, 'fetched_at': C.now(), 'bytes': size, 'hash_ok': ok, 'kind': kind}
+        if getattr(a, 'source', 'bl') == 'ss':
+            have[h]['source'] = 'ss'   # 何の一覧から取ったか（印の無い物は BeatLeader）。ランクかどうかはデータベースを作る時に一覧で決める
         C.write_json(root / 'maps_index.json', have)
-        C.log(root, 'map', hash=h, key=key, folder=name, bytes=size, hash_ok=ok)
+        C.log(root, 'map', hash=h, key=key, folder=name, bytes=size, hash_ok=ok, source=getattr(a, 'source', 'bl'))
         total += size
         n_ok += 1
         el = time.time() - t0
         print(f'  [{i + 1}/{len(todo)}] {key} {size / 1e6:.1f}MB{"" if ok is not False else "（hash が合わない）"}'
               f'・残り {el / (i + 1) * (len(todo) - i - 1) / 60:.0f} 分', flush=True)
+        if getattr(a, 'pause', 0) and i + 1 < len(todo):
+            time.sleep(a.pause)
     shutil.rmtree(tmp, ignore_errors=True)
     print(f'取った {n_ok}・{total / 1e9:.2f}GB・{(time.time() - t0) / 60:.1f} 分')
 
@@ -421,13 +507,22 @@ def cmd_status(a, root, http=None):
     hok = Counter(e.get('hash_ok') for e in have.values())
     print(f'取った譜面 {len(have)}（hash 一致 {hok[True]}・不一致 {hok[False]}・確かめられない {hok[None]}）・'
           f'手元の譜面 {len(local_index(root)["folders"])}・BeatSaver の情報 {sum(1 for v in hashes.values() if v.get("key"))}')
+    ss = ss_index(root)
+    if ss:
+        only = [h for h in ss if h not in ranked]
+        print(f'ScoreSaber のランクの版 {len(ss)}・BeatLeader のランクでない版 {len(only)}（取った {sum(1 for h in only if h in have)}・'
+              f'手元 {sum(1 for h in only if h in local and h not in have)}・BeatSaver に無い '
+              f'{sum(1 for h in only if h in hashes and not hashes[h].get("key"))}）')
     if (root / 'maps').exists():
         print(f'置き場の大きさ: maps {_du(root / "maps") / 1e9:.2f}GB・全体 {_du(root) / 1e9:.2f}GB')
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('cmd', choices=['list', 'local', 'meta', 'maps', 'rate', 'status', 'all'])
+    ap.add_argument('cmd', choices=['list', 'sslist', 'local', 'meta', 'maps', 'rate', 'status', 'all'])
+    ap.add_argument('--source', choices=['bl', 'ss'], default='bl')
+    ap.add_argument('--pages')
+    ap.add_argument('--pause', type=float, default=0.0)
     ap.add_argument('--root')
     ap.add_argument('--local')
     ap.add_argument('--gap', type=float, default=1.0)
@@ -443,7 +538,7 @@ def main():
     root = C.raw_root(a.root)
     root.mkdir(parents=True, exist_ok=True)
     http = C.Http(gap=a.gap)
-    steps = ['list', 'local', 'meta', 'maps', 'rate'] if a.cmd == 'all' else [a.cmd]
+    steps = (['list'] + (['sslist'] if a.source == 'ss' else []) + ['local', 'meta', 'maps', 'rate']) if a.cmd == 'all' else [a.cmd]
     t0 = time.time()
     for s in steps:
         print(f'== {s}', flush=True)

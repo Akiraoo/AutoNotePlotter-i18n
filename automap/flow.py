@@ -180,7 +180,6 @@ class Event:
     fix: dict = None      # {手: (x, y, d)} この打点で置きたいノーツ（意思入れの同じ振り＝手本の所と同じ置き方）。強い減点で寄せる（前の振りがそれに合うように選ばれる）
     fix_w: float = None   # fix の重み（無ければ Style.w_fix）。NLM で直して残したノーツは強く（出力に入らず、合わないと本物の譜面の振りが崩れる）
     mods: dict = None     # 意思入れの置き方の指示 {move, width, height, diag, turn, bigmove: 値}（区間の中の打点だけ・intent.PLACE）
-    relief: float = 0.0   # 息つぎの打点（automap/relief.py）: テーマに沿う重みの倍率。手から見た列・マスの目標を効かせず、その直近の割合も数えない（0＝今まで通り）
     # 左右の受け渡し（automap/handoff.py）: want＝この片手の打点で使いたい手（違う手は Style.w_want〔want_w があればそれ〕の減点・
     # 同じ手の続きの減点と w_left_fast は掛けない）。hoflex＝(始まりの拍, 段の数): 左右反転の受け渡し。手と始まりは流れの計算が候補ごとに
     # 決める（generate の flex）。どれも None なら今まで通り

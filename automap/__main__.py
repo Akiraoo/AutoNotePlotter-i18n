@@ -58,7 +58,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import audio, echo, flow, form, groove, handoff, intent, kime, loops, music, nlmf, relief, repeat, rhythm, stats, style, theme, window
+from . import audio, echo, flow, form, groove, handoff, intent, kime, loops, music, nlmf, repeat, rhythm, stats, style, theme, window
 
 ROOT = Path(__file__).resolve().parent.parent
 CLIP_COLOR = '#e0a040'
@@ -292,9 +292,10 @@ def _library(a):
     ★・頻度・難しさ・1回だけの並び once 等）。データベースが使えなければ「型のデータベースが使えない（理由）」を出して止まる"""
     from . import library_use
     try:
-        return library_use.export(a.library)
+        pick = getattr(a, 'pick', 'fit')   # くじの時は使える型をくじの候補で数える（前の選び方は前と同じ呼び方）
+        return library_use.export(a.library, pick=pick) if pick == 'lottery' else library_use.export(a.library)
     except library_use.Unavailable as e:
-        sys.exit(f'{e}。作り直しを止めた（型は BeatLeader のランク譜面の型のデータベースから作る・「準備と設定」で型のライブラリを確かめる）')
+        sys.exit(f'{e}。作り直しを止めた（型はランク譜面（BeatLeader・ScoreSaber）の型のデータベースから作る・「準備と設定」で型のライブラリを確かめる）')
 
 
 def _library_desc(a, lib):
@@ -416,7 +417,7 @@ def _form_theme_lines(rep, box, it):
         if sp['k']:
             how.append(f'案 {sp["k"]}（ずらし {r.get("n", "-")}・種 {r.get("s", "-")}）')
         if sp['rare']:
-            how.append('珍しい型まで')
+            how.append('ごく珍しい型まで')
         if sp['band'] is not None:
             g = _band_info(box, sp['band'], sp['rare'])
             how.append(f'{intent.band_text(sp["band"])}＝{library_use.stars_text(g["stars"])}' if g else
@@ -1305,7 +1306,6 @@ def cmd_compose(a):
     if getattr(a, 'groove', True):   # リズムの型を使い回す（automap/groove.py・docs/方針.md 6.31）
         hits, groove_rep = groove.regularize(hits, mu, secs, ons)
     hits = form.apply_breaks(hits, mu)
-    auto_hits = list(hits)   # 緩急の役はこの打点で決める（量の設定・意思入れ・派生の間引きの前＝どの難易度でも同じ役）
     hits, amt, amt_scale = _fit_amount(a, hits, ons, secs, mu['bars'], end, tempo, [
         (br['beat'], br['beat'] + br['len']) for br in mu['breaks'] if br['kind'] == 'all' or br['len'] >= 1.0])
     irep = None
@@ -1364,8 +1364,12 @@ def cmd_compose(a):
             if round(h.beat, 4) in out_model:
                 h.motif = out_model[round(h.beat, 4)]
         hits = sorted(hits + kh, key=lambda h: h.beat)
-    prow, tilt, feats, rl_plan = {}, None, None, None
+    prow, tilt, feats = {}, None, None
     vranges, vrep = _variant_ranges(it, getattr(a, 'variant', 0), only, getattr(a, 'rare', False), _cli_band(a)), None   # 「案 k」・「珍しい型まで」・「★の帯」
+    lot = None   # くじで型を選ぶ（試し・--pick lottery・automap/lottery.py）
+    if getattr(a, 'pick', 'fit') == 'lottery':
+        from . import library_use, lottery
+        a.library = json.dumps(dict(library_use.filters_of(a.library), once_limit=0), ensure_ascii=False)   # 決めは区分の上限で切らない
     lib = _library(a)   # 型の出どころ（生の中身。データベースなら 1回だけの並び once 等も入っている）
     themes = theme.load_themes(lib)
     rare_box = {}   # 珍しい型まで広げた型の束（要る時だけ作る）
@@ -1384,7 +1388,15 @@ def cmd_compose(a):
     # テーマを選ぶ時の揺らぎの種は曲ごと（曲の名前と種・style.habit_seed）。前はどの曲も種 1 の同じ揺らぎで、同じ型の一覧なら同じ型が
     # 同じだけ得をし、曲どうしが似た（docs/方針.md 6.22）
     tseed = style.habit_seed(Path(a.stems).name, a.seed)
-    chosen, second, pal, order, feats, tilt = style.pick(blocks, ons_d, bpm, themes, seed=tseed, k=PALETTE, lib=lib, sps=sps)
+    if getattr(a, 'pick', 'fit') == 'lottery':
+        lseed, lsrc = lottery.song_seed(proj, tseed)
+        lseed += a.seed - 1   # 種（--seed）を変えれば違うくじ
+        from . import library_db
+        lot = {'seed': lseed, 'src': lsrc, 'level': library_db.RARITY.index(a.rarity) if a.rarity else len(library_db.RARITY) - 1,
+               'wild': lottery.WILD if a.wild is None else a.wild}
+        chosen, second, pal, order, feats, tilt, lot['log'] = lottery.pick(blocks, ons_d, bpm, lib, lseed, PALETTE, lot['level'], lot['wild'], sps)
+    else:
+        chosen, second, pal, order, feats, tilt = style.pick(blocks, ons_d, bpm, themes, seed=tseed, k=PALETTE, lib=lib, sps=sps)
     gd = form.guides(secs, blocks, chosen)   # まとまりの頭のテーマ（小節のテーマが無い打点の控え・報告の区間の表）
     bgd = form.mix_guides(blocks, mu, second)   # 小節ごとのテーマ
     by_seed = {(1, False, None): (pal, second)}
@@ -1394,25 +1406,28 @@ def cmd_compose(a):
         key = (s, rare, json.dumps(band) if bt else None)
         if key not in by_seed:   # 種 s（曲の種から数える）で選び直したテーマの並び。曲全体の種・テーマの束は変えない
             ts = bt['themes'] if bt else rare_themes() if rare else themes
-            _, sq, pl, *_ = style.pick(blocks, ons_d, bpm, ts, seed=tseed + s - 1, k=PALETTE, lib=bt['lib'] if bt else lib, sps=sps)
+            if lot and not bt and not rare:   # くじ: 案 k は種をずらしたくじ
+                _, sq, pl, *_ = lottery.pick(blocks, ons_d, bpm, lib, lot['seed'], PALETTE, lot['level'], lot['wild'], sps, step=s - 1)
+            elif lot:   # くじ: ★の帯・ごく珍しい型まで（区間・形・別の案）も同じくじで（2026-11-17 利用者「くじに一本化」）。★の帯はその帯の型から・
+                # ごく珍しい型までは盛り上がりで段を下げずにどの所もごく珍しいまで（曲の設定が頻度を絞っていれば書き出し直した束＝_rare_lib）
+                src = bt['lib'] if bt else _rare_lib(a, lib)
+                lv = len(library_db.RARITY) - 1 if rare else lot['level']
+                # 広げた束は既定と別の順で引く（同じ順だと箱の上位が同じで既定と同じ型を引きやすかった＝BURN の同じ振り「バーン」）
+                _, sq, pl, *_ = lottery.pick(blocks, ons_d, bpm, src, lot['seed'], PALETTE, lv, lot['wild'], sps,
+                                             step=('rare', s - 1) if rare else s - 1, flat=bool(rare))
+            else:
+                _, sq, pl, *_ = style.pick(blocks, ons_d, bpm, ts, seed=tseed + s - 1, k=PALETTE, lib=bt['lib'] if bt else lib, sps=sps)
             by_seed[key] = (pl, sq)
         return by_seed[key]
     if vranges:   # 案 k・珍しい型まで: 区間と重なる小節のテーマを、案 k の種（珍しい型までは広げた束）のテーマの並びから
         bgd, vrep = _apply_variants(bgd, blocks, mu, vranges, pal_of)
         rare_box['pals'] = [pl for (_, r, _), (pl, _) in by_seed.items() if r]
         band_box['pals'] = {b: [pl for (_, _, b2), (pl, _) in by_seed.items() if b2 == b] for (_, _, b) in by_seed if b}
-    if getattr(a, 'relief', False):   # 緩急（試し・automap/relief.py）: 息つぎのまとまりを易しい型のくり返しに
-        stars = {i for i, s_ in enumerate(secs) if any(t == '★' for _, t, _ in s_.tags)}
-        rl_plan = relief.plan(blocks, auto_hits, it, lib, themes, tilt, sps, tseed, stars)
-        bgd = relief.apply_guides(bgd, blocks, rl_plan, mu)
     prow = form.pitch_rows(hits, blocks)
     # 前の譜面に寄せる（docs/アプリ仕様.md 11 節）: 前の作り直しの表（--prev-intent）と比べて指示が変わった所（と前後 ANCHOR_MARGIN 拍）は
     # 自由に作り、ほかの打点は前の結果（結果のファイルの作ったノーツ）の置き方に弱く寄せる（決めたノーツ・重み --anchor-w）。
     # 寄せる所の打点は前の譜面の打点にそろえ、自由に作る所は振りの数の偶奇を前の譜面に合わせる（_prev_sync）
     anc = _prev_plan(a, plan, it, mu, end, only, tempo)
-    if rl_plan and anc.get('at'):   # 息つぎのまとまりは前の譜面に寄せず、自由に作る
-        anc['free'] = intent.merge_spans(list(anc['free']) + rl_plan['spans'])
-        anc['what'] = list(anc.get('what') or []) + ['緩急の息つぎ']
     # 前の版の組から外した小節（写す側）は自由に作らず、ほかの変えていない所と同じに前の譜面に弱く寄せる（2026-11-09 利用者「休みは特徴的な
     # ところや意図的なところに入れたいので、ミラー側へコピーする必要はない」）
     if anc.get('at'):
@@ -1452,8 +1467,6 @@ def cmd_compose(a):
             strong = 0.2 if abs((h.beat - sec.b0) % 4) < 1e-6 else 0.0
         events.append(flow.Event(h.beat, tempo.sec(h.beat), h.hands, gid, cyc, h.accent, strong, prow.get(round(h.beat, 4)),
                                  getattr(h, 'min_gap', None), mods=getattr(h, 'mods', None)))
-    if rl_plan:
-        rl_plan['n'] = relief.mark(hits, events, blocks, rl_plan)
     fst = flow.Style(beam=a.beam, seed=a.seed, noise=0.05, col_cost=(1.5, 0.3, 0.05, 0.0), w_same_hand=1.0, min_gap=0.15, w_center=2.0,
                      w_target={k: 0.0 for k in ('row', 'dir', 'center', 'still', 'alt', 'col')}, w_pitch=0.35 if prow else 0.0)
     fst.w_left_fast = LEFT_FAST_W   # 片手だけの速い続きは右手に（flow.Style.w_left_fast・2026-11-03）
@@ -1472,7 +1485,7 @@ def cmd_compose(a):
         for ev in events:
             if ev.min_gap and ev.min_gap < fst.min_gap:
                 ev.min_gap = fst.min_gap
-        n_anc = _prev_anchor(hits, events, dv['at'], rl_plan['spans'] if rl_plan else [], a.anchor_w, 0.0)
+        n_anc = _prev_anchor(hits, events, dv['at'], [], a.anchor_w, 0.0)
         fst.w_reset = max(fst.w_reset, derive.W_RESET)
     # 左右の受け渡し（automap/handoff.py・docs/方針.md 6.29）: 寄せる打点は前の譜面の同じ手の続きを残し、ほかに新しく計画する
     for h, ev in zip(hits, events):   # 同じ振りの写す側（2 回目から）は受け渡しを計画しない＝手本の受け渡しがそのまま（左右反転の回は反転して）写る
@@ -1543,11 +1556,10 @@ def cmd_compose(a):
         motif_rep = res
     kimes, k_carry = [], None
     k_want, k_avoid = intent.kime_ranges(it)   # 意思入れの決め（1＝入れる・−1＝入れない・珍しい型までの区間は入れる側）
-    if rl_plan:   # 息つぎのまとまりには決めを入れない
-        k_avoid = list(k_avoid) + rl_plan['spans']
     if getattr(a, 'rare', False) and only:   # --rare（別の案「珍しい型まで広げて作る」）の区間も入れる側
         k_want.append(tuple(only))
-    if lib.get('once') and not getattr(a, 'no_kime', False) and not dv:   # 珍しい型を「決め」に（型のデータベースの曲だけ・派生では入れない）: 同じ振り・残したノーツの後で、
+    # 派生はくじの時だけ決めを入れる（2026-11-17 利用者 案 A・前は入れず、基準の決めのノーツが派生に同じ置き方で残ったのは 15〜38%）
+    if lib.get('once') and not getattr(a, 'no_kime', False) and (not dv or lot):   # 珍しい型を「決め」に: 同じ振り・残したノーツの後で、
         # 今の結果の手と振りの向きに合う所・型を選び、決めたノーツとして計算し直す（打点は増やさない・減らさない）
         keep_k, inside = [], None
         if anc.get('at') and prev_k is not None:   # 前の譜面に寄せる時: 指示を変えていない所の決めは前の版のまま・新しく選ぶのは変わった所だけ
@@ -1555,7 +1567,8 @@ def cmd_compose(a):
             inside = intent.merge_spans([(x - kime.ANCHOR_MARGIN, y + kime.ANCHOR_MARGIN) for x, y in anc['free']])
             k_carry = {'src': prev_src, 'drop': [(r, why) for r, why in k_drop if why not in ('選んだ区間の外',)]}
         kimes = kime.choose(lib, hits, events, gen, secs, blocks=blocks, mu=mu, targets=fst.targets, seed=a.seed,
-                            allow=only, vranges=[v for v in vranges if v[2]], want=k_want, avoid=k_avoid, keep=keep_k, inside=inside)
+                            allow=only, vranges=[v for v in vranges if v[2]], want=k_want, avoid=k_avoid, keep=keep_k, inside=inside,
+                            lot=lot)
         if kimes:
             if anc.get('n'):   # 前の譜面に同じ決めが無い所（新しい決め）は、前後のつなぎを前の譜面に寄せない
                 new_k = [k for k in kimes if not k.carried and any(
@@ -1657,10 +1670,10 @@ def cmd_compose(a):
         if plan and kept_miss:
             lines.append(f'- 残したノーツのうち {kept_miss} 個は、前後の振りの向きと合わせられなかった（つなぎ目で振りが続く）')
     if vrep and any(r[7] for r in vrep):
-        lines += ['', '## 珍しい型まで広げた区間', '', *_rare_lines(vrep, bgd, mu['bars'], themes, rare_box)]
+        lines += ['', '## ごく珍しい型まで広げた区間', '', *_rare_lines(vrep, bgd, mu['bars'], themes, rare_box)]
     if vrep and any(r[8] is not None for r in vrep):
         lines += ['', '## ★の帯を変えた区間', '', *_band_lines(vrep, bgd, mu['bars'], themes, band_box)]
-    if dv:   # 派生: 決めの表は書かない（決めの引き継ぎ・アプリの決めの印は基準の報告を読む）
+    if dv and not lot:   # 前の選び方の派生: 決めを入れないので表も書かない（くじの派生は自分の報告＝<結果>.<派生>.report.md に書く）
         pass
     elif lib.get('once'):
         lines += ['', kime.REPORT_HEAD, '', *_kime_lines(kimes, secs, tempo, proj, getattr(a, 'no_kime', False), k_want, k_avoid, k_carry)]
@@ -1686,8 +1699,15 @@ def cmd_compose(a):
     lines += ['', '## 曲の個性（style.py）', '', '- ' + style.describe(feats, tilt),
               f'- テーマ（性格ごとに {PALETTE} 個・小節ごとに回す）: '
               + ' ／ '.join(f'{c} ' + '・'.join(f'{_cyc_text(t.a)}（{t.maps}）' for t in pal[c]) for c in order)]
-    if rl_plan:
-        lines += relief.report(rl_plan, blocks, gen, bpm, lead, _cyc_text)
+    if lot:   # くじ（試し・automap/lottery.py）
+        lines += lottery.report(lot, blocks, mu, second, kimes, sec=tempo.sec)
+    elif os.environ.get('AUTOMAP_RARITY_REPORT') == '1':   # 比べ用: 今の選び方でも同じ内訳を出す（ふだんの報告は変えない）
+        from . import library_db, lottery
+        rar = lottery.rarity_index(lib)
+        flog = [{'char': c, 'slot': i, 'wild': False, 'rarity': library_db.RARITY[rar[t.key()]] if t.key() in rar else '?',
+                 'a': [list(s) for s in t.a], 'b': [list(s) for s in t.b]} for c in order for i, t in enumerate(pal[c])]
+        lines += lottery.report({'log': flog, 'src': '（今の選び方）', 'level': len(library_db.RARITY) - 1, 'wild': 0.0},
+                                blocks, mu, second, kimes)
     lines += ['', '## 曲の流れの表（まとまり・くり返しの記号・盛り上がりの段階 0〜3）', '', form.table(blocks, bpm, lead)]
     notes_h = [(b, t) for s_ in secs for b, t, _ in s_.tags if t.startswith('※')]
     if notes_h:
@@ -1990,7 +2010,6 @@ def main(argv=None):
                    help='短い往復（automap/loops.py）: 曲の一部を同じ手の 2 つ前と同じ置き方の往復に（--no-loops で切る）')
     c.add_argument('--handoff', action=argparse.BooleanOptionalAction, default=True,
                    help='左右の受け渡し（automap/handoff.py）: 片手の打点が同じ間合いで続く所を手が 2 振りずつ交代する形に（一部は左右反転）・--no-handoff で切る')
-    c.add_argument('--relief', action='store_true', help='緩急（試し・automap/relief.py）: 曲の中に息つぎ（易しい型のくり返し）のまとまりを作る')
     c.add_argument('--variant', type=int, default=0, help='試作5: 別の案「案 K」。--only の区間（無ければ曲の全部）と重なる小節の'
                                                          'テーマを、案 K の決まり（intent.variant_spec: ずらし 1+(K-1)%%5・種 1+(K-1)//5）で選ぶ。'
                                                          '意思入れの表の「案」より後に効く（0＝無し）')
@@ -2001,6 +2020,11 @@ def main(argv=None):
                                    '書き出しから選ぶ（「+1」1段難しく・「-1」1段やさしく・「6,10」帯を直接。'
                                    '--variant・--rare と一緒なら、その帯の束の中で）')
     c.add_argument('--no-kime', action='store_true', help='珍しい型の「決め」を入れない（kime.py）')
+    c.add_argument('--pick', choices=['fit', 'lottery'], default='fit',
+                   help='型の選び方（試し・2026-11-16）: fit＝今の選び方（合い方の点）・lottery＝元の音源の中身を種にしたくじ（automap/lottery.py）')
+    c.add_argument('--rarity', choices=['定番', 'よくある', 'やや珍しい', '珍しい', 'ごく珍しい'], default=None,   # library_db.RARITY
+                   help='--pick lottery: 使ってよい珍しさの段（一番盛り上がる所の上限・無ければ一番深い「ごく珍しい」）')
+    c.add_argument('--wild', type=float, default=None, help='--pick lottery: 外れ（曲に合うかを見ない型）の割合（無ければ lottery.WILD）')
     c.add_argument('--fresh', action='store_true', help='結果のファイルが NLM で直されていても、入力を土台にする（控えは取る）')
     c.add_argument('--prev-intent', help='前の作り直しの時の意思入れの表（--intent と同じ形）。今の表と比べて指示が変わった所だけ自由に作り、'
                                          'ほかは前の譜面（結果のファイルの作ったノーツ）に弱く寄せる（アプリが履歴の版から渡す）')

@@ -5,7 +5,7 @@
 // 記録は上から下へ流し、終わりの表示も一番下に・終わったことがはっきり分かるように（目立つ表示・「閉じる」を強調し「書き出す」の強調を外す
 // ＝何度も書き出さない・設定を変えた・開き直した時は元どおり「書き出す」を強調）。
 // カバーは選ぶとすぐ結果のファイル（.nlmf）に入れる（POST /api/bsexport/cover・窓を閉じても残る・NLM で開いても同じ）。
-// 確かめ: #bxtest（=ok・=missing・=unsupported・=run・=done・=edit・=fail・=cover・=paste）＝作り物の中身で窓を出す（サーバーに書かない）
+// 確かめ: #bxtest（=ok・=missing・=unsupported・=run・=done・=edit・=fail・=cover・=paste・=exists）＝作り物の中身で窓を出す（サーバーに書かない）
 // → #bxtestOut（--dump-dom）
 import {$, api, S} from './store.js';
 import {coverPicker, onPasteImage, testImage} from './importer.js';
@@ -54,7 +54,7 @@ function build() {
       <div class="bxGrid"><label for="bxLevels">Beat Saber の曲のフォルダ</label>
         <div class="bxRow"><select id="bxLevels"></select><button id="bxLevelsPick">別のフォルダを選ぶ…</button></div>
         <label for="bxFolder">フォルダ名</label><div><input id="bxFolder" spellcheck="false">
-          <div class="sub" id="bxPath"></div></div></div>
+          <div class="sub" id="bxPath"></div><div class="sub bad" id="bxExists" hidden></div></div></div>
     </section>
     <section><h3>プレイリスト</h3>
       <label class="bxCheck"><input type="checkbox" id="bxPlOn" checked> プレイリストに入れる</label>
@@ -75,7 +75,7 @@ function build() {
   $('bxFootClose').onclick = close;
   $('bxGo').onclick = go;
   $('bxFolder').oninput = showPath;
-  $('bxLevels').onchange = showPath;
+  $('bxLevels').onchange = () => setLevels($('bxLevels').value);   // 選び直したら設定に入れてプレイリストの一覧も出し直す（前は字だけ前のフォルダのままだった）
   $('bxLevelsPick').onclick = pickLevels;
   $('bxPlOn').onchange = () => { $('bxPlRow').hidden = !$('bxPlOn').checked; };
   $('bxPl').onchange = () => { $('bxPlNew').hidden = $('bxPl').value !== NEW; };
@@ -130,12 +130,15 @@ async function pickCover(c) {
 // フォルダ名の決まり（NLM の sanitizeFolderName＝automap/bs_export.sanitize_folder と同じ・英数字と一部の記号だけ）
 const safe = s => String(s || '').replace(/[^A-Za-z0-9 \-_.()\[\]&'!+,]/g, '').trim().slice(0, 80);
 const BLOCK = {audio: '曲の音源が見つかりません（音源のファイルを動かした・消した？ NLM で開いて音源を選び直してください）',
-  ffmpeg: 'この音源の形式（m4a など）は ffmpeg が要ります（ffmpeg を入れるか、flac・wav・mp3・ogg の音源で取り込み直してください）',
+  ffmpeg: 'この音源の形式（m4a など）は ffmpeg が要ります（"winget install Gyan.FFmpeg" でインストールしてアプリを起動し直すか、flac・wav・mp3・ogg の音源で取り込み直してください）',
   diffs: '書き出せる難易度がありません（ノーツのある難易度が無い）'};
 
+// 書き出せない理由（サーバーの blocking）。'diffs' は「書き出す印の付いた難易度が無い」＝ノーツのある難易度があれば下のチェックで選べるので止めない
+// （2026-11-17・前は印が全部外れているとチェックしても書き出せず、字も「ノーツのある難易度が無い」と違っていた）
+const blocks = p => (p.blocking || []).filter(k => BLOCK[k] && !(k === 'diffs' && (p.diffs || []).some(d => d.notes > 0)));
 function renderProblem() {
   const p = P.plan;
-  const unsup = p ? [...(p.unsupported || []), ...(p.blocking || []).filter(k => BLOCK[k]).map(k => BLOCK[k])] : [];
+  const unsup = p ? [...(p.unsupported || []), ...blocks(p).map(k => BLOCK[k])] : [];
   const prob = $('bxProblem');
   prob.hidden = !(P.error || unsup.length || (p && (p.warnings || []).length));
   prob.className = 'bxProblem' + (P.error || unsup.length ? ' bad' : '');
@@ -167,12 +170,18 @@ function render() {
   $('bxDiffs').innerHTML = (p.diffs || []).filter(d => d.notes > 0).map(d => `<label class="bxCheck"><input type="checkbox" data-diff="${d.diff}"${d.export ? ' checked' : ''}>
     ${esc(DTEXT[d.diff] || d.diff)}${d.label && d.label !== (DTEXT[d.diff] || d.diff) ? `（${esc(d.label)}）` : ''} <span class="sub">ノーツ ${d.notes}</span></label>`).join('') || '<span class="bad">ノーツのある難易度がありません</span>';
   $('bxDiffs').querySelectorAll('input').forEach(i => { i.onchange = check; });
+  renderDest();
+  $('bxFolder').value = p.folder || (P.last && P.last.folder) || safe(`${p.info.songAuthorName ? p.info.songAuthorName + '-' : ''}${p.info.songName || ''}`).replace(/^-+|-+$/g, '');
+  showPath(); check();
+}
+
+// 曲のフォルダとプレイリスト（曲のフォルダを選び直した時もここだけ出し直す＝入れた曲の情報・フォルダ名はそのまま）
+function renderDest() {
   const lv = $('bxLevels');
   const cands = P.candidates || [];
-  if (P.dest.levels && !cands.some(c => c.levels === P.dest.levels)) cands.unshift({levels: P.dest.levels, playlists: P.dest.playlists, kind: '設定'});
+  if (P.dest.levels && !cands.some(c => c.levels === P.dest.levels)) cands.unshift({levels: P.dest.levels, playlists: P.dest.playlists, kind: P.dest.kind || '設定'});
   lv.innerHTML = cands.map(c => `<option value="${esc(c.levels)}"${c.levels === P.dest.levels ? ' selected' : ''}>${esc(c.levels)}（${esc(c.kind)}）</option>`).join('')
     || '<option value="">（見つかりません。「別のフォルダを選ぶ」で選んでください）</option>';
-  $('bxFolder').value = p.folder || (P.last && P.last.folder) || safe(`${p.info.songAuthorName ? p.info.songAuthorName + '-' : ''}${p.info.songName || ''}`).replace(/^-+|-+$/g, '');
   const pls = P.playlists || [];
   const def = P.playlist_last || P.default_playlist.file;
   const hasDef = pls.some(x => x.file === P.default_playlist.file);
@@ -181,16 +190,38 @@ function render() {
     `<option value="${NEW}">新しいプレイリスト…</option>`;
   $('bxPl').value = [...$('bxPl').options].some(o => o.value === def) ? def : $('bxPl').options[0].value;
   $('bxPlNew').hidden = $('bxPl').value !== NEW;
-  $('bxPlNote').textContent = P.dest.playlists ? `プレイリストのフォルダ: ${P.dest.playlists}（同じ曲を書き出し直した時は、プレイリストの中の前の行を置き換えます）` : '';
-  showPath(); check();
+  $('bxPlNote').textContent = P.dest.playlists ? `プレイリストのフォルダ: ${P.dest.playlists}（同じフォルダ名で書き出し直した時は、プレイリストの中の前の行を置き換えます）` : '';
 }
 
 function showPath() {
   const lv = $('bxLevels').value, raw = $('bxFolder').value.trim(), f = safe(raw);
-  const last = P && P.last;
-  $('bxPath').textContent = (lv && f ? `→ ${lv}\\${f}` + (last && last.folder === f ? `（前回 ${String(last.at || '').replace('T', ' ').slice(0, 16)} に書き出したフォルダ＝上書きします）` : '') : '') +
-    (raw && f !== raw ? `　※フォルダ名に使えるのは英数字と - _ . ( ) [ ] & ' ! + , だけです（NLM と同じ決まり）。使えない字は落とします` : '');
+  const last = P && P.last, norm = s => String(s || '').replace(/\//g, '\\').replace(/\\+$/, '').toLowerCase();
+  const again = last && last.folder === f && (!last.dir || norm(last.dir) === norm(`${lv}\\${f}`));   // 前回と同じ場所（曲のフォルダも同じ）
+  $('bxPath').textContent = (lv && f ? `→ ${lv}\\${f}` + (again ? `（前回 ${String(last.at || '').replace('T', ' ').slice(0, 16)} に書き出したフォルダ＝上書きします）` : '') : '') +
+    (raw && f !== raw ? `　※フォルダ名に使えるのは英数字と空白・- _ . ( ) [ ] & ' ! + , だけです（NLM と同じ決まり）。使えない字は落とします` : '');
+  askExists(lv, f, !!again);
   check();
+}
+
+// 書き出す先に同じ名前のフォルダがもうあるか（前回この曲を書き出したフォルダは除く＝上の「上書きします」）。打つたびに聞かないよう
+// 少し待ってから（EX_WAIT）サーバーに聞く（GET /api/bsexport/exists・2026-11-17）。古い答え（後から打った名前より前に頼んだ物）は捨てる
+const EX_WAIT = 300;
+let exTimer = 0, exSeq = 0, exKey = '';
+function askExists(lv, f, again) {
+  const key = again || !lv || !f ? '' : `${lv}\n${f}`, el = $('bxExists');
+  clearTimeout(exTimer);
+  const seq = ++exSeq;
+  if (key !== exKey) { el.hidden = true; el.textContent = ''; exKey = ''; }   // 名前・場所が変わった＝前の知らせは消す
+  if (!key) return;
+  exTimer = setTimeout(async () => {
+    let r = null;
+    try { r = await call('GET', `/api/bsexport/exists?levels=${encodeURIComponent(lv)}&folder=${encodeURIComponent(f)}`); } catch (e) { r = null; }
+    if (seq !== exSeq) return;
+    exKey = key;
+    const inside = r && r.song ? `（中は「${r.song}」${r.author ? `・${r.author}` : ''}${r.anp ? '・このアプリで書き出した譜面' : ''}）` : '';
+    el.textContent = r && r.exists ? `同じ名前のフォルダがあります${inside}。ほかの譜面なら上書きされます。` : '';
+    el.hidden = !(r && r.exists);
+  }, EX_WAIT);
 }
 
 function values() {
@@ -212,7 +243,7 @@ function check() {
   if (!P || !P.plan) return;
   const v = values(), miss = INFO.filter(([k, , req]) => req && !v.changes[k]).map(([, t]) => t);
   const why = (P.plan.unsupported || []).length ? 'この譜面は NLM で書き出してください'
-    : (P.plan.blocking || []).some(k => BLOCK[k]) ? 'このままでは書き出せません（上の理由）'
+    : blocks(P.plan).length ? 'このままでは書き出せません（上の理由）'
     : !v.levels ? 'Beat Saber の曲のフォルダを選んでください' : !v.folder ? 'フォルダ名を入れてください（英数字と - _ . など）'
     : !v.diffs.length ? '書き出す難易度を選んでください' : miss.length ? `入れてください: ${miss.join('・')}` : '';
   $('bxGo').disabled = !!why || !!JOB;
@@ -237,9 +268,17 @@ async function pickLevels() {
   try {
     const r = await call('POST', '/api/setup/pick', {kind: 'folder', initial: $('bxLevels').value});
     if (!r.path) return;
-    const s = await call('POST', '/api/bsexport/settings', {levels_dir: r.path});
-    P.dest = s.dest; render(); touched();
+    await setLevels(r.path);
   } catch (e) { $('bxFootMsg').textContent = e.message; }
+}
+async function setLevels(path) {   // 曲のフォルダを決める（設定に入る）→ 曲のフォルダ・プレイリストだけ出し直す
+  if (!path || !P) return;
+  try {
+    const s = await call('POST', '/api/bsexport/settings', {levels_dir: path});
+    P.dest = s.dest;
+    if (s.playlists) P.playlists = s.playlists;
+    renderDest(); showPath(); touched();
+  } catch (e) { $('bxFootMsg').textContent = e.message; $('bxFootMsg').classList.add('bad'); }
 }
 
 async function go() {
@@ -303,7 +342,8 @@ function watch(id) {
     if (j.state === 'done') {
       if (A) A.status('Beat Saber に書き出した: ' + ((j.result || {}).dir || ''));
       const t = new Date();   // この PC の時刻で（サーバーの記録＝<out>/.export と同じ・toISOString は世界時で 9 時間ずれた）
-      P.last = {folder: values().folder, at: new Date(t - t.getTimezoneOffset() * 60000).toISOString().slice(0, 19)};
+      P.last = {folder: values().folder, dir: (j.result || {}).dir || '',   // dir＝書き出した場所（曲のフォルダも同じ時だけ「前回のフォルダ」）
+        at: new Date(t - t.getTimezoneOffset() * 60000).toISOString().slice(0, 19)};
       showPath();
       setMode('done');
     } else setMode('ready');
@@ -333,9 +373,10 @@ export function init(app) {
   const b = $('bsExportBtn'); if (b) b.onclick = () => open();
 }
 
-// ---- 確かめ（#bxtest=ok|missing|unsupported|run|done|edit|fail|cover|paste） ----
+// ---- 確かめ（#bxtest=ok|missing|unsupported|run|done|edit|fail|cover|paste|exists） ----
 // run＝書き出している途中・done＝書き出した（終わりの表示・閉じるを強調）・edit＝書き出した後に設定を変えた（書き出すの強調に戻る）・
-// fail＝失敗した・cover＝候補の画像を選んでカバーを変えた・paste＝作り物の画像を貼り付けてカバーを変えた
+// fail＝失敗した・cover＝候補の画像を選んでカバーを変えた・paste＝作り物の画像を貼り付けてカバーを変えた・
+// exists＝書き出す先に同じ名前のフォルダ（ほかの曲・前回の書き出しでない）がある（ほかの形では同じ名前のフォルダは無い）
 const IMGS = {};
 function fakeImg(key) {   // 作り物の画像（名前ごとに色を変えた正方形）
   if (!IMGS[key]) {
@@ -368,10 +409,12 @@ export async function selfTest(kind) {
   const log = ['== 曲の情報を書く', '曲の情報を .nlmf にも書いた（NLM で開いても同じ）', '== 音量をそろえる',
     '音量: 平均 -10.2 LUFS・一番大きい瞬間 -0.3 dB → 補正 +0.0 dB（一番大きい瞬間が上限）。.nlmf の音量補正にも書いた（NLM の「自動調整」と同じ値）',
     '== Beat Saber に書き出す', 'カバー画像: cover.jpg', 'song.egg: 作った（3 分 49 秒）', 'Info.dat・ExpertPlusStandard.dat・ExpertStandard.dat'];
-  const posted = [];
+  const posted = [], asked = [];
   FAKE = async (m, url, b) => {
     if (url.startsWith('/api/bsexport/plan')) return data;
     if (url.startsWith('/api/bsexport/run')) return {id: 'fake'};
+    if (url.startsWith('/api/bsexport/exists')) { asked.push(new URLSearchParams(url.split('?')[1]).get('folder'));
+      return kind === 'exists' ? {folder: 'yama-togenkyo', exists: true, song: 'Kings & Queens', author: 'Ava Max', anp: false} : {folder: 'x', exists: false}; }
     if (url.startsWith('/api/import/paste')) return {path: 'C:\\Temp\\automap-paste\\貼り付け-20261109-120000-abcd.jpg'};
     if (url.startsWith('/api/bsexport/cover')) {
       posted.push(b.path);
@@ -399,12 +442,16 @@ export async function selfTest(kind) {
   if (kind === 'edit') { const f = $('bxFolder'); f.value = 'yama-togenkyo-2'; f.dispatchEvent(new Event('input', {bubbles: true})); await wait(50); }
   if (kind === 'cover') { const t = [...$('bxCover').querySelectorAll('.impCov[data-c]')].find(b => b.dataset.c.endsWith('Cover.jpg')); if (t) t.click(); await wait(300); }
   if (kind === 'paste') { await CP.paste(await testImage()); await wait(300); }
+  if (kind === 'exists') { const f = $('bxFolder'); for (const c of ['yama-t', 'yama-togen', 'yama-togenkyo']) {   // 続けて打つ＝聞くのは最後の 1 回だけ
+    f.value = c; f.dispatchEvent(new Event('input', {bubbles: true})); await wait(60); } }
+  await wait(EX_WAIT + 150);   // 同じ名前のフォルダの確かめ（待ってから聞く）
   const lg = $('bxLog'), dn = $('bxDone');
   const out = document.createElement('pre'); out.id = 'bxtestOut'; out.style.display = 'none';
   out.textContent = [`kind=${kind}`, `go=${$('bxGo').disabled ? 'disabled' : 'enabled'}`, `goText=${$('bxGo').textContent}`,
     `main=${[...$('bxDlg').querySelectorAll('button.main')].map(b => b.id).join(',')}`, `focus=${document.activeElement && document.activeElement.id}`,
     `mode=${MODE}`, `foot=${$('bxFootMsg').textContent}`,
-    `path=${$('bxPath').textContent}`, `pl=${$('bxPl').selectedOptions[0] && $('bxPl').selectedOptions[0].textContent}`,
+    `path=${$('bxPath').textContent}`, `exists=${$('bxExists').hidden ? '' : $('bxExists').textContent}`, `asked=${asked.join(' | ')}`,
+    `pl=${$('bxPl').selectedOptions[0] && $('bxPl').selectedOptions[0].textContent}`,
     `problem=${$('bxProblem').hidden ? '' : $('bxProblem').textContent.replace(/\s+/g, ' ')}`,
     `cover=${CP.list().map(c => (c === CP.get() ? '*' : '') + String(c).split(/[\\/]/).pop()).join(' | ')}`,
     `coverNote=${$('bxCoverNote').textContent}`, `coverMsg=${$('bxCoverMsg').textContent}`, `posted=${posted.join(' | ')}`,

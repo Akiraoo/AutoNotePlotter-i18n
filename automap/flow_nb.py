@@ -32,9 +32,9 @@ E_ROW, E_DIR, E_CEN, E_STILL, E_ALT, E_COL, E_HC, E_WIDE, E_KC = 0, 3, 6, 7, 8, 
 NE = 46
 
 # ---- 打点の数（float）
-(F_SEC, F_BEAT, F_STRONG, F_PY, F_MG, F_FIXW, F_REL, F_WANTW, F_LP, F_BTF, F_BTB,
- F_MW, F_MH, F_MDG, F_MMV, F_MTN) = range(16)
-NF = 16
+(F_SEC, F_BEAT, F_STRONG, F_PY, F_MG, F_FIXW, F_WANTW, F_LP, F_BTF, F_BTB,
+ F_MW, F_MH, F_MDG, F_MMV, F_MTN) = range(15)
+NF = 15
 # ---- 打点の数（int）
 (I_HANDS, I_GID, I_ACC, I_FIXANY, I_FH0, I_FH1, I_FX0, I_FY0, I_FD0, I_FX1, I_FY1, I_FD1, I_MODS, I_BIG, I_SPREAD,
  I_WANT, I_FPOS, I_FXM, I_EBACK, I_ER0, I_ER1, I_HFSAME, I_CYL0, I_CYL1) = range(24)
@@ -559,14 +559,10 @@ def _search(EF, EI, CY, JK, S, SO_C0, SO_X, SO_Y, SO_D, SO_N, G_W, G_WH, G_SAME,
         bm = eir[I_BIG] == 1
         wcross = S[S_CROSS] * (0.4 if bm else 1.0)
         spread = eir[I_SPREAD] == 1
-        rl = ef[F_REL]
-        eh = use_h and not spread and rl == 0.0
+        eh = use_h and not spread
         ew = use_w and not spread
-        ek = use_k and not spread and rl == 0.0
-        if rl != 0.0:
-            wtc, wtd = S[S_TCELL] * rl, S[S_TDIR] * rl
-        else:
-            wtc, wtd = S[S_TCELL], S[S_TDIR]
+        ek = use_k and not spread
+        wtc, wtd = S[S_TCELL], S[S_TDIR]
         # 打点だけで決まる候補ごとの減点の並び（拍・山の音・強い打点・歌の高さ・決めたノーツ・足す順）と揺らぎ
         jkey = JK[ei]
         for h in range(2):
@@ -937,7 +933,7 @@ def _search(EF, EI, CY, JK, S, SO_C0, SO_X, SO_Y, SO_D, SO_N, G_W, G_WH, G_SAME,
                 skey[ci] = c_tot[ci]
         top = np.argsort(skey[:m], kind='mergesort')
         nn = min(B, m)
-        for k in range(nn):   # 残った物だけ直近の割合を更新する（息つぎの置き場所は数えない＝後ろのまとまりをずらさない）
+        for k in range(nn):   # 残った物だけ直近の割合を更新する
             ci = top[k]
             par = c_par[ci]
             n_tot[k] = c_tot[ci]
@@ -953,17 +949,15 @@ def _search(EF, EI, CY, JK, S, SO_C0, SO_X, SO_Y, SO_D, SO_N, G_W, G_WH, G_SAME,
                     e[E_ALT] = e[E_ALT] * (1 - S[S_AALT]) + (S[S_AALT] if hh != last else 0.0)
                 _next_ema(e, c_pl[ci, 0, 1], c_pl[ci, 0, 2], c_pl[ci, 0, 3], c_same[ci, 0], S)
                 if use_hw:
-                    if rl == 0.0:
-                        _hw_ema(e, hh, c_pl[ci, 0, 1], c_pl[ci, 0, 2], S)
+                    _hw_ema(e, hh, c_pl[ci, 0, 1], c_pl[ci, 0, 2], S)
                     if c_wide[ci] >= 0:
                         e[E_WIDE] = e[E_WIDE] * (1 - S[S_APAIR]) + (S[S_APAIR] if c_wide[ci] == 1 else 0.0)
             else:
                 _next_ema(e, c_pl[ci, 0, 1], c_pl[ci, 0, 2], c_pl[ci, 0, 3], c_same[ci, 0], S)
                 _next_ema(e, c_pl[ci, 1, 1], c_pl[ci, 1, 2], c_pl[ci, 1, 3], c_same[ci, 1], S)
                 if use_hw:
-                    if rl == 0.0:
-                        _hw_ema(e, 0, c_pl[ci, 0, 1], c_pl[ci, 0, 2], S)
-                        _hw_ema(e, 1, c_pl[ci, 1, 1], c_pl[ci, 1, 2], S)
+                    _hw_ema(e, 0, c_pl[ci, 0, 1], c_pl[ci, 0, 2], S)
+                    _hw_ema(e, 1, c_pl[ci, 1, 1], c_pl[ci, 1, 2], S)
                     e[E_WIDE] = e[E_WIDE] * (1 - S[S_APAIR]) + (S[S_APAIR] if c_wide[ci] == 1 else 0.0)
             hp[ei + 1, k] = par
             hnp[ei + 1, k] = c_np[ci]
@@ -1092,7 +1086,6 @@ def _events(events, st):
         ef[F_PY] = np.nan if ev.py is None else ev.py
         ef[F_MG] = ev.min_gap or st.min_gap
         ef[F_FIXW] = ev.fix_w or st.w_fix
-        ef[F_REL] = ev.relief or 0.0
         ef[F_BTF] = st.w_beat * 0.5 if half else np.nan
         ef[F_BTB] = st.w_beat if on_beat else np.nan
         mods = ev.mods or {}

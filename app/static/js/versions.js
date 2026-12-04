@@ -29,6 +29,7 @@ import {S, $, fmt, timeOf, api, on, emit, commit, newId, rangeKey, rangeText, ls
 import {draw, showRange} from './timeline.js';
 import {playRange, seek} from './player.js';
 import {bandText, bandOptions, playSeq} from './inspector.js';
+import {ensureOk} from './library.js';
 
 let A = null;   // main.js から渡された口（loadSongs, openSong, reloadChart, status, showReport, reportHTML, esc, saveWork）
 const V = {
@@ -138,7 +139,7 @@ function histViewHTML(e) {
 function candHTML() {
   const C = V.cand, m = C.meta;
   const wide = m ? !!m.rare : !!C.rare, band = m ? m.band ?? null : C.band ?? null, fr = formRanges(C.form);
-  let h = `<div class="cardHead">別の案 <span class="sub">${C.form ? `形 ${esc(C.form.group)} ${esc(C.form.form)}（${fr.length} 回・1回目の区間 ${esc(rangeText(C.only))}）` : '区間 ' + esc(rangeText(C.only))}${wide ? '・珍しい型まで広げた' : ''}${band != null ? '・' + bandText(band) : ''}</span></div>`;
+  let h = `<div class="cardHead">別の案 <span class="sub">${C.form ? `形 ${esc(C.form.group)} ${esc(C.form.form)}（${fr.length} 回・1回目の区間 ${esc(rangeText(C.only))}）` : '区間 ' + esc(rangeText(C.only))}${wide ? '・ごく珍しい型まで広げた' : ''}${band != null ? '・' + bandText(band) : ''}</span></div>`;
   if (C.form && fr.length) h += `<div class="bar wrap vsRuns"><span class="sub">回:</span>${fr.map((r, i) => `<button data-act="run" data-i="${i}" title="ここへ飛んで鳴らす（表の行を押すと、鳴らしたまま譜面だけ切り替わる）">${esc(C.form.form)}${i + 1}</button>`).join('')}
      ${fr.length > 1 ? '<button data-act="runs" title="形の全部の回を続けて鳴らす（回ごとに少し前から）">▶ 全部の回を続けて</button>' : ''}</div>`;
   if (V.making || !m) {
@@ -161,7 +162,7 @@ function candHTML() {
   h += `<table class="vsTbl"><tr><th></th><th title="区間の中のノーツ">ノーツ</th><th title="両手同時の打点">両手</th><th title="今の譜面と全く同じ置き方のノーツ">今と同じ</th>
       <th>斜め</th><th>上の段</th><th title="同じ手の1振りの移動（マス）">動き</th><th title="振りの交互の崩れ（区間の前後1小節も）">崩れ</th>
       <th title="NLM の振りの続きの警告と同じ決まり（区間の前後1小節も）">警告</th><th class="vsStar" title="作った譜面の★（nlm-rating＝BeatLeader の★の近似・曲全体）。案は区間しか変わらないので小数 2 桁で見比べる">★</th></tr>
-      ${row(0, '今の譜面', m.current)}${m.cands.map(c => row(c.n, `案${c.v ?? c.n}${c.rare ? ' <span class="vsRare" title="珍しい型まで広げた束から作った案">広げた</span>' : ''}${c.band != null ? ` <span class="vsRare" title="★の帯を変えた型の束から作った案">${bandText(c.band)}</span>` : ''}`, c)).join('')}</table>`;
+      ${row(0, '今の譜面', m.current)}${m.cands.map(c => row(c.n, `案${c.v ?? c.n}${c.rare ? ' <span class="vsRare" title="ごく珍しい型（2 曲以上）まで広げた束から作った案">広げた</span>' : ''}${c.band != null ? ` <span class="vsRare" title="★の帯を変えた型の束から作った案">${bandText(c.band)}</span>` : ''}`, c)).join('')}</table>`;
   if (outBad.length) h += C.form ? `<div class="sub">形の回の外で今と違うノーツ（前の譜面に寄せた所・つなぎ目）: ${outBad.map(c => '案' + (c.v ?? c.n) + ' ' + c.outside_diff).join('・')}</div>`
                                  : `<div class="warn">区間の外が今と違う案がある（${outBad.map(c => '案' + (c.v ?? c.n) + ' ' + c.outside_diff).join('・')}）</div>`;
   const othBad = C.form ? m.cands.filter(c => c.state === 'done' && c.others_diff) : [];   // 同じグループのもう1つの形の回も変わる（A を変えると B も）
@@ -171,13 +172,13 @@ function candHTML() {
      <label class="ck" title="選んだ区間のクリップの名前に「固定」を足す＝1つも変えたくない時（全部を作り直しても区間のノーツをそのまま残す。しなくても区間の指示「案 k」でテーマは案のまま＝前後とのつながりで置き方が少し変わり得る）。外すのは NLM でクリップの名前から「固定」を消す">
       <input type="checkbox" id="vsFix" ${lsGet('automap-vs-fix', false) ? 'checked' : ''}> 区間を固定</label></div>
     <div class="bar wrap"><button data-act="more" title="テーマのずらし方を変えて、また 3 つ作る">ほかの案を作る</button>
-     <label class="ck" title="ほかの案を、少ない曲にしか出ない型（珍しい型）まで広げた束から作る"><input type="checkbox" id="vsRare" ${wide ? 'checked' : ''}> 珍しい型まで広げて</label>
+     <label class="ck" title="ほかの案を、少ない曲（2 曲以上）にしか出ない型（ごく珍しい型）まで広げた束から作る"><input type="checkbox" id="vsRare" ${wide ? 'checked' : ''}> ごく珍しい型まで広げて</label>
      <select id="vsBand" title="ほかの案を、型のライブラリの★の帯を変えた束から作る（曲のまま＝変えない）">${bandOptions(band)}</select>
      <button data-act="discard">やめる（今の譜面のまま）</button></div>
     <div class="hint">行を押すと帯と 3D がその案になる。${C.form ? `案は形の全部の回に「案 k」を付けて作り直した物（ほかは今の譜面に寄せる・同じグループのもう1つの形も少し変わり得る）。選ぶと形の全部の回の同じ振りの指示に「案 k」が付く。`
       : '案はテーマを曲のテーマの並びの中でずらして、区間だけ作り直した物（外は今の譜面のまま）。'}
-     「広げた」案は、テーマを少ない曲にしか出ない型まで広げた束から選んだ物（型のデータベースの曲は決めも区間に入れる）。
-     選ぶと区間に指示「案 k」（広げた案は「珍しい型まで」も・★の帯を変えた案は「★の帯」も）が付く（付けた指示の一覧と意思入れの帯に出る・Ctrl+Z か指示を消すと、次に作り直した時に既定の作り方に戻る）。</div>`;
+     「広げた」案は、テーマを少ない曲にしか出ない型まで広げた束から選んだ物（決めも区間に入れる）。
+     選ぶと区間に指示「案 k」（広げた案は「ごく珍しい型まで」も・★の帯を変えた案は「★の帯」も）が付く（付けた指示の一覧と意思入れの帯に出る・Ctrl+Z か指示を消すと、次に作り直した時に既定の作り方に戻る）。</div>`;
   return h;
 }
 async function onCardClick(ev) {
@@ -222,6 +223,7 @@ async function startCands(r, start = 1, rare = false, band = null, form = null) 
   if (!S.file || V.making || S.generating) return;
   const song = S.songs.find(q => q.song === S.song);
   if (!song || !song.app_exists) { A.status('別の案は、結果のファイルがある時だけ（先に上の「作り直す」で作る）', true); return; }
+  if (!(await ensureOk({what: '別の案を作る'}))) return;   // 型が足りない時の了承（2026-11-17）
   await A.saveWork();
   if (V.view) await backToResult();
   V.cache = {};
@@ -359,7 +361,7 @@ function renderHistory() {
   else {
     h += `<table class="vsHTbl"><tr><th>時刻</th><th>したこと</th><th>区間</th><th>ノーツ</th><th class="vsStar" title="その版の譜面の★（nlm-rating＝BeatLeader の★の近似）">★</th><th>要点</th><th></th></tr>`
       + d.versions.map(e => `<tr class="${e.current ? 'cur' : ''}${e.id === vid ? ' viewing' : ''}">
-        <td>${esc(when(e))}</td><td>${esc(e.title)}${e.current ? ' <span class="chip">今の版</span>' : ''}${e.id === vid ? ' <span class="chip vsOn">見ている</span>' : ''}${e.diff && S.D && S.D.base && e.diff !== S.D.base ? ` <span class="chip" title="この版の基準の難易度（基準を置き直す前の版）。戻すと今の基準の ${esc(diffText(S.D.base))} に入る">基準 ${esc(diffText(e.diff))}</span>` : ''}</td>
+        <td>${esc(when(e))}</td><td class="what">${esc(e.title)}${e.current ? ' <span class="chip">今の版</span>' : ''}${e.id === vid ? ' <span class="chip vsOn">見ている</span>' : ''}${e.diff && S.D && S.D.base && e.diff !== S.D.base ? ` <span class="chip" title="この版の基準の難易度（基準を置き直す前の版）。戻すと今の基準の ${esc(diffText(S.D.base))} に入る">基準 ${esc(diffText(e.diff))}</span>` : ''}</td>
         <td>${e.only ? span(e.only) : '全部'}</td><td>${e.notes}</td>${starTd('h:' + e.id)}<td class="head">${esc((e.head || []).join('・'))}</td>
         <td class="ops"><button data-h="view" data-id="${e.id}">見る</button><button data-h="restore" data-id="${e.id}" ${busy || e.current ? 'disabled' : ''}>戻す</button>
          <button data-h="rep" data-id="${e.id}" ${e.report ? '' : 'disabled'}>報告</button>

@@ -60,6 +60,7 @@ def shape(cyc):
 
 HAND_MIN, PAIR_MIN, BASE_SONGS = 8, 3, 899   # 手元の 899 曲（前の cache/themes.json）で決めた、テーマに使う型の最小の曲の数
 RARE_MIN = (2, 2)   # 珍しい型まで広げる時（少ない曲にしか出ない型も）。型の書き出し（library_db・library_themes.py）は 2 曲以上の型だけ
+RARITY_MIN = {'やや珍しい': (4, 4), '珍しい': (3, 3)}   # 設定の rarity（library_use.RARE_STEPS）の時のテーマの最小の曲の数（今の選び方の時）
 
 
 def thresholds(d, freq=None):
@@ -69,13 +70,17 @@ def thresholds(d, freq=None):
     - 型の頻度の上限が「珍しい」（freq か、書き出しの絞り込みの freq）なら RARE_MIN（2・2）＝少ない曲にしか出ない型もテーマの候補に入れる
       （曲全体の設定「珍しいまで」・区間ごとに広げる時）"""
     lib = d.get('library')
+    rarity = None
     if freq is None and isinstance(lib, dict):
         freq = (lib.get('filters') or {}).get('freq')
+        rarity = (lib.get('filters') or {}).get('rarity')
     if freq == '珍しい':
-        return RARE_MIN
+        # 珍しさの段（2026-11-16・library_db.RARITY）: やや珍しいまで＝4 曲以上・珍しいまで＝3 曲以上・無い（ごく珍しいまで）＝RARE_MIN
+        return RARITY_MIN.get(rarity, RARE_MIN)
     if not isinstance(lib, dict) or not d.get('songs'):
         return HAND_MIN, PAIR_MIN
-    r = d['songs'] / BASE_SONGS
+    # ScoreSaber の譜面が入った書き出しは BL のランクだけの曲の数（base_songs）で決める（2026-11-16 利用者「しきい値は据え置き」）
+    r = d.get('base_songs', d['songs']) / BASE_SONGS
     return max(3, round(HAND_MIN * r)), max(2, round(PAIR_MIN * r))
 
 

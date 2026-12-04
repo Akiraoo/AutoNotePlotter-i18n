@@ -73,7 +73,7 @@ function render() {
   <div class="hkHead"><b>候補 ${gi + 1}</b>・${len} 拍 × ${g.occ.length} 回<span class="sub" title="${esc(g.why)}">点 ${g.score.toFixed(2)}</span></div>
   <div class="hkRow"><input class="hkName" data-name="${gi}" value="${esc(g.name)}" spellcheck="false" title="同じ振りのグループの名前">
    <button data-mode="same" class="${g.mode === 'same' ? 'on' : ''}" title="全部の回を同じ並び・置き方に">そのまま</button><button data-mode="arrange" class="${g.mode === 'arrange' ? 'on' : ''}" title="1回目・3回目…が手本の形、2回目・4回目…がアレンジの形">アレンジ</button></div>
-  <div class="hkRow"><span class="sub">範囲（全部の回）</span><button data-mv="-1" title="全部の回の頭を1拍前へ">頭 ←</button><button data-mv="1" title="全部の回の頭を1拍後ろへ">頭 →</button>
+  <div class="hkRow"><span class="sub">範囲（全部の回）</span><button data-mv="-1" title="全部の回を1拍前へずらす（長さはそのまま）">頭 ←</button><button data-mv="1" title="全部の回を1拍後ろへずらす（長さはそのまま）">頭 →</button>
    <button data-ln="-1" title="全部の回を1拍短く">短く</button><button data-ln="1" title="全部の回を1拍長く">長く</button>
    <span class="sub">${g.d0 || g.dl ? `頭 ${g.d0 > 0 ? '+' : ''}${g.d0}・長さ ${len} 拍` : ''}</span>${bad ? '<span class="bad">回どうしが重なる</span>' : ''}</div>
   <div class="hkOcc">${g.occ.map((o, oi) => { const [b0, b1] = spanOf(g, o);

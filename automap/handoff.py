@@ -34,8 +34,8 @@ def _u(seed, beat, salt):
 
 
 def _eligible(ev):
-    """計画してよい打点: 片手・決めたノーツ（同じ振り・残したノーツ・決め・前の譜面に寄せる）・息つぎ・振りの速さの上限の指示が無い"""
-    return ev.hands == 1 and not ev.fix and not ev.relief and not ev.min_gap and ev.want is None and not getattr(ev, 'no_ho', False) and not ev.echo and ev.erun is None
+    """計画してよい打点: 片手・決めたノーツ（同じ振り・残したノーツ・決め・前の譜面に寄せる）・振りの速さの上限の指示が無い"""
+    return ev.hands == 1 and not ev.fix and not ev.min_gap and ev.want is None and not getattr(ev, 'no_ho', False) and not ev.echo and ev.erun is None
 
 
 def _weight(beat, bars):

@@ -226,6 +226,62 @@ def _candidates(once):
     return out
 
 
+def _lot_candidates(once):
+    """くじ用（automap/lottery.py）: once → [(珍しさの段の番号, 型, 右手の形)]（_candidates と同じ物を除く・区分の上限で切らない）"""
+    from . import library_db
+    out = []
+    for it in once or []:
+        seq = [tuple(s) for s in it.get('seq') or []]
+        r = it.get('rarity') or it.get('freq')
+        if r not in library_db.RARITY or len(seq) != LEN or any(d not in flow.DIR_ANGLE for _, _, d in seq):
+            continue
+        if any(x == 0 for x, _, _ in seq) or any(x in (1, 2) and y == 1 for x, y, _ in seq):
+            continue
+        out.append((library_db.RARITY.index(r), it, seq))
+    return out
+
+
+def _pick_lot(cands, used, p0, dbl_k, mods, level, our_sec, our_gap, targets, lot, key, hand=flow.RIGHT, ss=None, others=()):
+    """くじで選ぶ（automap/lottery.py）: その所の盛り上がりで許した珍しさの段の型のうち、_pick と同じ決まりで置ける物。当たりは点の良い
+    上位 lottery.BOX 個・外れ（場所ごとの値が lot['wild'] 未満）は全部から。同じ箱から種と場所で引く → (点, 型, 右手の形) か None"""
+    from . import lottery
+    d = lottery.depth(lot['level'], level)
+    ht = _hard_target(level)
+    ok = []
+    for ri, it, seq in cands:
+        if ri > d:
+            continue
+        if tuple(seq) in used or flow.parity_of(flow.RIGHT, seq[0][2]) != p0:
+            continue
+        if any(seq[k][0] < 2 for k in dbl_k):
+            continue
+        hc = (it.get('hard') or {}).get('class')
+        if level is not None and level <= 0 and hc == HARD[2]:
+            continue
+        if mods and not _mods_ok(seq, it, mods):
+            continue
+        sec, gap = it.get('sec') or 0, it.get('gap') or 0
+        if sec <= 0 or gap <= 0:
+            continue
+        r = math.log(our_sec / sec)
+        if abs(r) > math.log(RATIO):
+            continue
+        c = 2.0 * abs(r) + 0.5 * abs(math.log(our_gap / gap)) + _style_cost(it, seq, targets)
+        c += 0.3 * abs((HARD.index(hc) if hc in HARD else 1) - ht) - 0.05 * math.log(max(1, it.get('maps') or 1))
+        if others and ss:
+            c += _clash(hand_form(seq, hand), hand, ss, others)
+        ok.append((c, tuple(seq), it, seq))
+    if not ok:
+        return None
+    ok.sort(key=lambda x: (x[0], x[1]))
+    wild = lottery.draw(lot['seed'], 'kime-wild', key).random() < lot.get('wild', lottery.WILD)
+    box = ok if wild else ok[:lottery.BOX]
+    c, _, it, seq = box[lottery.draw(lot['seed'], 'kime-pick', key, hand, wild).randrange(len(box))]
+    if wild:
+        it = dict(it, lottery_wild=True)
+    return c, it, seq
+
+
 def _clash(seq_h, hand, ss, others):
     """もう片方の手（1回目の結果）とのぶつかり: 0.35 秒以内に同じマス（hitboxInline・0.2 秒以上は軽く）・0.15 秒以内に振り抜けたマス
     （hitboxStair）・0.5 秒以内に腕の交差（流れの計算の w_inline・w_stair・w_cross_dyn と同じ決まり）。もう片方の手は決めないので
@@ -301,7 +357,7 @@ def _kept_shapes(hits):
 
 
 def choose(lib, hits, events, gen, secs, blocks=None, mu=None, targets=None, seed=1, allow=None, vranges=(), want=(), limit=None, avoid=(),
-           keep=(), inside=None):
+           keep=(), inside=None, lot=None):
     """決めを選ぶ → [Kime]（拍の順）。lib に once が無ければ（1回だけの並びの無い書き出し）空。hits と events は同じ並び（compose の打点と Event）。
     gen＝1回目の流れの計算の結果（手と振りの向きを読む）。allow＝(拍の始まり, 終わり)（選んだ区間だけ作り直す時）。
     vranges＝意思入れ・--variant の「案 k」の区間 [(b0, b1, k, …)]（b0 が None＝曲の全部）。want＝決めを入れる区間（意思入れの決め 1・珍しい型まで）。avoid＝決めを入れない区間（決め −1。want より勝つ）。
@@ -312,7 +368,8 @@ def choose(lib, hits, events, gen, secs, blocks=None, mu=None, targets=None, see
     if not once or not events or not gen or len(hits) != len(events):
         return list(keep)
     cands = _candidates(once)
-    if not any(cands.values()) or (inside is not None and not inside):
+    lcands = _lot_candidates(once) if lot else None   # くじ（lot＝{seed, level, wild}・automap/lottery.py）
+    if not (lcands if lot else any(cands.values())) or (inside is not None and not inside):
         return list(keep)
     at = _at(gen)
     swings_of = {0: [], 1: []}
@@ -385,7 +442,10 @@ def choose(lib, hits, events, gen, secs, blocks=None, mu=None, targets=None, see
                 continue
             if any(set(range(idx[0], idx[-1] + 1)) & set(range(k.idx[0], k.idx[-1] + 1)) for k in out):
                 continue
-            got = _pick(cands, used, p0, dbl_k, mods, p.level, our_sec, our_gap, targets, rng, hand, ss, others)
+            if lot:
+                got = _pick_lot(lcands, used, p0, dbl_k, mods, p.level, our_sec, our_gap, targets, lot, (round(p.beat, 3), p.kind), hand, ss, others)
+            else:
+                got = _pick(cands, used, p0, dbl_k, mods, p.level, our_sec, our_gap, targets, rng, hand, ss, others)
             if got and (best is None or got[0] < best[0][0]):
                 best = (got, p, hand, idx, si, sl, wanted)
         if not best:

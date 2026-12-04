@@ -48,12 +48,12 @@ export const CTRL = [   // 区間の指示（g: 0 どこに打つか・1 どう�
   {g: 1, k: 'turn', n: '向きの変わり方', o: [-1, 1], tip: '−1 真上・真下の往復・+1 45°曲げる振りを増やす'},
   {g: 1, k: 'variety', n: '型の変わり方', o: [-1, 1], tip: '−1 同じ型を長く・+1 もっと細かく変える'},
   {g: 1, k: 'bigmove', n: '大技', o: [[true, '入']], tip: '腕の交差・大きな跳びなどを少し許す'},
-  {g: 1, k: 'rare', n: '型の幅', o: [[1, '珍しいまで']],
-   tip: '押さない＝既定（曲のライブラリのしきい値・何曲以上に出た型か）。珍しいまで＝この区間の小節のテーマを、少ない曲にしか出ない型（2 曲以上）まで広げた束から選び直す（曲全体のテーマの束は変えない・「案 k」と一緒なら広げた束の中で案 k）。型のデータベースの曲は決めも入れる側'},
+  {g: 1, k: 'rare', n: '型の幅', o: [[1, 'ごく珍しいまで']],
+   tip: '押さない＝既定（曲のライブラリのしきい値・何曲以上に出た型か）。ごく珍しいまで＝この区間の小節のテーマを、少ない曲にしか出ない型（2 曲以上）まで広げた束から選び直す（曲全体のテーマの束は変えない・「案 k」と一緒なら広げた束の中で案 k）。決めも入れる側'},
   {g: 1, k: 'band', n: '★の帯', o: [[-1, '1段やさしく'], [1, '1段難しく'], ...BAND_CHOICES.map(b => [b, starsText(b)])],
-   tip: `この区間の小節のテーマを、型のライブラリの★の帯だけ変えて選び直す（曲全体のテーマの束・量は変えない）。1段＝帯の両端を★の段（〜${BAND_STEPS.slice(1, -1).join('・')}・それより上）で1つずらす（${starsText(BAND_DEFAULT)} の1段難しく＝${starsText(bandStars(1))}・1段やさしく＝${starsText(bandStars(-1))}）。帯を直接選ぶこともできる。「珍しいまで」「案 k」と一緒なら、その帯の束の中で`},
+   tip: `この区間の小節のテーマを、型のライブラリの★の帯だけ変えて選び直す（曲全体のテーマの束・量は変えない）。1段＝帯の両端を★の段（〜${BAND_STEPS.slice(1, -1).join('・')}・それより上）で1つずらす（${starsText(BAND_DEFAULT)} の1段難しく＝${starsText(bandStars(1))}・1段やさしく＝${starsText(bandStars(-1))}）。帯を直接選ぶこともできる。「ごく珍しいまで」「案 k」と一緒なら、その帯の束の中で`},
   {g: 1, k: 'kime', n: '決め', o: [[-1, '入れない'], [1, '入れる']],
-   tip: '珍しい型の「決め」（1回だけの珍しい並び）を、この区間に入れる（曲の数の上限の外）・入れない。押さない＝既定（途切れの前・区間の変わり目などに自動）。型のデータベースの曲（上の「ライブラリ」で選んだ曲）だけ効く'},
+   tip: '珍しい型の「決め」（1回だけの珍しい並び）を、この区間に入れる（曲の数の上限の外）・入れない。押さない＝既定（途切れの前・区間の変わり目などに自動）。派生の難易度には入らない'},
 ];
 const PRESETS = [
   ['華やか −1', {hands: -1, move: -1, width: -1}], ['華やか +1', {hands: 1, move: 1, width: 1}], ['華やか +2', {hands: 2, move: 2, width: 1, height: 1, diag: 1}],
@@ -63,7 +63,7 @@ const PRESETS = [
 const AB = {source: v => '元:' + ({vocal: '歌', drums: 'ドラム', bass: 'ベース', inst: '楽器', 'vocal+drums': '歌＋ドラム'}[v] || v), amount: v => '量' + SIGN(v),
   snare: v => 'スネア' + v, kick: v => 'キック' + v, fill: () => '空き埋め', vsnap: v => v ? '歌を拍に' : '歌を寄せない', rest: () => '休み', keep: () => 'そのまま残す', hands: v => '両手' + SIGN(v), speed: v => '速さ' + SIGN(v),
   move: v => '動き' + SIGN(v), width: v => '横' + SIGN(v), height: v => '高さ' + SIGN(v), diag: v => '斜め' + SIGN(v), turn: v => '向き' + SIGN(v),
-  variety: v => '型' + SIGN(v), bigmove: () => '大技', rare: () => '珍しい型まで', band: v => bandText(v), kime: v => v > 0 ? '決め入れる' : '決め入れない'};
+  variety: v => '型' + SIGN(v), bigmove: () => '大技', rare: () => 'ごく珍しい型まで', band: v => bandText(v), kime: v => v > 0 ? '決め入れる' : '決め入れない'};
 export function summary(set) {
   const out = CTRL.filter(c => set[c.k] !== undefined).map(c => AB[c.k](set[c.k]));
   if (set.variant != null) out.push('案 ' + set.variant);   // 別の案で選んだ案（versions.js の「これにする」が付ける）
@@ -97,7 +97,7 @@ export function build() {
  <div class="bar wrap"><button id="iPlay">▶ 選んだ所を再生</button><button id="iShow">ここを広げて見る</button><button id="iClear">選ぶのをやめる</button>
   <button id="iRegen" title="選んだ区間だけ作り直す（外は今の譜面のまま・区間をまたぐクリップは境目で分ける）">この区間だけ作り直す</button>
   <button id="iCands" title="選んだ区間で別の案を作って見比べる">別の案を作る</button>
-  <label class="ck" title="別の案を、少ない曲にしか出ない型（珍しい型）まで広げた束から作る（これにすると区間に「珍しい型まで」も付く）"><input type="checkbox" id="iCandsRare"> 珍しい型まで広げて</label>
+  <label class="ck" title="別の案を、少ない曲（2 曲以上）にしか出ない型（ごく珍しい型）まで広げた束から作る（これにすると区間に「ごく珍しい型まで」も付く）"><input type="checkbox" id="iCandsRare"> ごく珍しい型まで広げて</label>
   <select id="iCandsBand" title="別の案を、型のライブラリの★の帯を変えた束から作る（これにすると区間に「★の帯」も付く・曲のまま＝変えない）"></select></div>
  <div class="hint">帯をドラッグ（小節の頭にそろう・Alt で拍の頭・Shift で足す）／流れの表のまとまりをクリック（ダブルクリックで同じ記号を全部）</div>
 </section>`;
@@ -292,7 +292,7 @@ function dropVariant() {
     const gone = Object.keys(r.set).length === 1 && !Object.keys(S.panel).length;
     commit(W => { delete r.set.variant; if (gone) W.ranges = W.ranges.filter(q => q !== r); });
     if (gone) { S.edit = null; S.sel = []; }
-    emit('status', `案 ${k} を外した（作り直すと、この区間は既定の作り方に戻る${r.set.rare ? '。「珍しい型まで」は残している＝外すのは型の幅の「珍しいまで」を押し直す' : ''}）`);
+    emit('status', `案 ${k} を外した（作り直すと、この区間は既定の作り方に戻る${r.set.rare ? '。「ごく珍しい型まで」は残している＝外すのは型の幅の「ごく珍しいまで」を押し直す' : ''}）`);
   }
   refresh(); draw();
 }
@@ -308,7 +308,9 @@ export function refresh() {
   $('iVarRow').style.display = S.panel.variant != null ? '' : 'none';
   $('iVarText').textContent = S.panel.variant != null ? `案 ${S.panel.variant}（別の案で選んだ）` : '';
   if ($('iBandNote')) { const v = S.panel.band, base = S.W.library ? S.W.library.stars : null;   // 選んだ帯（曲の設定からずらした結果）
-    $('iBandNote').textContent = v == null ? '' : (!Array.isArray(v) ? `（${S.W.library ? '曲の設定' : '既定'} ${starsText(base || BAND_DEFAULT)} → ${starsText(bandStars(v, base))}）` : ''); }
+    // 曲の設定が★全部（stars 無し）の時は既定の帯からずらす（library_use.band_stars と同じ）＝「曲の設定 ★〜8.5」と見えないように
+    const from = !S.W.library ? '既定' : base ? '曲の設定' : '曲の設定は★全部＝既定';
+    $('iBandNote').textContent = v == null ? '' : (!Array.isArray(v) ? `（${from} ${starsText(base || BAND_DEFAULT)} → ${starsText(bandStars(v, base))}）` : ''); }
   if (document.activeElement !== $('iMotif')) $('iMotif').value = S.panel.motif ? S.panel.motif.group : '';
   if (document.activeElement !== $('iComment')) $('iComment').value = S.panel.comment || '';
   $('iMotifList').innerHTML = [...new Set(S.W.ranges.filter(r => r.set.motif).map(r => r.set.motif.group))].map(g => `<option value="${g}">`).join('');

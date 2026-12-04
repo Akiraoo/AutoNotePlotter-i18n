@@ -886,7 +886,7 @@ def open_replay(ctx, b):
             raw = beatsaver_zip(h)
             if raw is None:
                 raise FileNotFoundError('遊んだ時の譜面が手元にも BeatSaver にもありません（BeatSaver で消された・古い版・ネットに繋がっていない）')
-            kind, note = 'beatsaver', '手元に遊んだ時の譜面が無いので、BeatSaver から取りました'
+            kind, note = 'beatsaver', '手元に遊んだ時の譜面が無いので、BeatSaver からダウンロードしました'
     tok = secrets.token_urlsafe(24)
     with _LOCK:
         _TOK[tok] = {'name': f.name, 'bsor': f, 'zip': raw if raw is not None else _zip(files), 'at': time.time()}

@@ -266,9 +266,9 @@ def test_rare_and_kime_are_known_directives():
     """「珍しい型まで」・「決め」は知っている指示: 打点は変えず、報告に出す（「まだ効かない」に出さない）"""
     out, rep = _apply(_it([{'id': 1, 'b0': 8, 'b1': 16, 'set': {'rare': 1, 'kime': -1}}]))
     assert [h.beat for h in out] == list(range(32)) and not any(getattr(h, 'mods', None) for h in out)
-    assert rep[0][3] == ['珍しい型まで（テーマを少ない曲にしか出ない型まで広げた束から）', '決めを入れない']
+    assert rep[0][3] == ['ごく珍しい型まで（テーマを少ない曲（2 曲以上）にしか出ない型まで広げた束から）', '決めを入れない']
     _, rep = _apply(_it([{'id': 1, 'b0': 8, 'b1': 16, 'set': {'kime': 1, 'rare': 0}}]))
-    assert rep[0][3] == ['珍しい型まで: 切', '決めを入れる'] and not any('まだ効かない' in d for d in rep[0][3])
+    assert rep[0][3] == ['ごく珍しい型まで: 切', '決めを入れる'] and not any('まだ効かない' in d for d in rep[0][3])
 
 
 def test_theme_and_kime_ranges():

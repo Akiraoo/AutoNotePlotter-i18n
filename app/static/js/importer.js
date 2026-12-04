@@ -7,7 +7,8 @@
 // 取り込みの途中で窓を閉じても続く（ボタンに進み具合・設定を待っている時は目立つ形）。画面を開き直した時は動いている取り込みを
 // /api/jobs から拾い、決めていなければ基本設定、決めていれば進み具合を出し直す。
 import {$, api, S, lsGet, lsSet} from './store.js';
-import {filterPanel, libraryInfo, labelShort} from './library.js';
+import {filterPanel, libraryInfo, labelShort, ensureOk} from './library.js';
+import {sepSpeed} from './setup.js';
 
 const WAIT = '基本設定を待つ';   // 段の名前（app/importer.py の WAIT_LABEL と同じ）
 const STEPS = ['音を分ける', '曲の解析', '元のプロジェクトを作る', WAIT, '最初の譜面を作る'];
@@ -37,9 +38,10 @@ function build() {
   <div class="dlgHead"><b>曲を取り込む</b><span class="sub" id="impHeadSub"></span><button id="impClose">閉じる</button></div>
   <div class="dlgBody">
     <section id="impPick">
-      <div class="impRow"><input id="impPath" spellcheck="false" placeholder="音源のファイルの場所（flac・wav・mp3・ogg・m4a）">
-        <button id="impBrowse" title="この PC のファイルの窓で選ぶ">選ぶ…</button><button id="impRead" title="入れた場所の音源を読む">読む</button></div>
-      <div class="sub">「選ぶ…」でファイルの窓が開く（後ろに隠れたらタスクバーを見る）。場所を貼り付けて「読む」でもよい（エクスプローラーの「パスのコピー」）。</div>
+      <div class="impRow"><input id="impPath" spellcheck="false" placeholder="音源のファイルの場所（flac・wav・mp3・ogg・opus・aiff・m4a・aac・wma）">
+        <button id="impBrowse" title="この PC のファイルの窓で選ぶ">選ぶ…</button><button id="impRead" title="書いた場所の音源を読む">読む</button></div>
+      <div class="sub">「選ぶ…」でファイルの窓が開く（後ろに隠れたらタスクバーを見る）。場所を貼り付けて「読む」でもよい（エクスプローラーの「パスのコピー」）。
+        m4a・aac・wma を読むには ffmpeg が要る（無ければ flac・wav・mp3 などに変えてから）。</div>
       <div id="impPickMsg" class="impMsg"></div>
     </section>
     <section id="impConfirm" hidden>
@@ -134,7 +136,7 @@ async function browse() {
 }
 async function read(path) {
   const p = (path ?? $('impPath').value).trim();
-  if (!p) { msg('impPickMsg', '音源の場所を入れるか「選ぶ…」', true); return; }
+  if (!p) { msg('impPickMsg', '音源の場所を書くか「選ぶ…」', true); return; }
   msg('impPickMsg', '音源を読んでいる…');
   try {
     P = await api('POST', '/api/import/probe', {path: p});
@@ -292,11 +294,15 @@ function eta() {
   const remake = !!($('impRemake') && $('impRemake').checked), mk = !X.project || remake;
   $('impBpm').disabled = $('impLead').disabled = !mk;
   if (!mk) { $('impBpm').value = ''; $('impLead').value = ''; }
-  const parts = [];
-  if (!X.stems) parts.push('音を分ける 1 分');
-  if (mk) parts.push('曲の解析 1 分');
-  parts.push('最初の譜面 1 分');
-  $('impEta').textContent = 'かかる時間の目安: ' + parts.join('・') + 'ほど';
+  // 音を分ける段は部品の速さで（準備の窓の GPU 版・CPU 版の説明と同じ＝4 分の曲で約 1 分・約 5 分）。曲の解析は音を分けるのと同時に進む
+  // （app/importer.py の _side_start。分けた音がもうある時は曲の解析だけの段）。最初の譜面は 30 秒ほど（段の説明 HINT と同じ）
+  const parts = [], sp = sepSpeed(), note = [];
+  if (!sp) note.push('GPU 版 1 分・CPU 版 5 分');   // 部品の種類が分からない（開発の PC 等）
+  if (mk) note.push('曲の解析も同時に');
+  if (!X.stems) parts.push(`音を分ける ${sp === 'gpu' ? '1 分' : sp === 'cpu' ? '5 分' : '1〜5 分'}${note.length ? '（' + note.join('・') + '）' : ''}`);
+  else if (mk) parts.push('曲の解析 30 秒〜1 分');
+  parts.push('最初の譜面 30 秒');
+  $('impEta').textContent = 'かかる時間の目安（4 分の曲）: ' + parts.join('・') + 'ほど';
   $('impStart').disabled = !!X.blocked || !$('impName').value.trim();
 }
 
@@ -346,6 +352,8 @@ async function decideSettings() {
   if (!job || !LIB || LIB_FOR !== job.id || $('impSetOk').disabled) return;
   const f = LIB.get(), again = !!(J && J.settings);
   $('impSetOk').disabled = true;
+  // 型が足りない時は最初の譜面を作る前に了承を取る（2026-11-17・見直しはこの窓の欄で）
+  if (!job.fake && !(await ensureOk({items: [{library: f}], song: job.song, what: '最初の譜面を作る', review: false}))) { $('impSetOk').disabled = false; return; }
   try {
     let st;
     if (job.fake) { st = {library: f, short: labelShort(f)}; FAKE.settings = st; }
@@ -363,7 +371,7 @@ async function decideSettings() {
 
 // 段ごとの説明（その段がまだ何も書いていない時に出す）
 const HINT = {'音源を手元に写す': 'NAS 等の上の音源は NLM が開いただけでは読めないので、分けた音のフォルダ（source）へ写している',
-              '音を分ける': '歌・ドラム・ベース・その他の音に分けている（GPU で 1 分ほど・曲の解析も同時に進める）',
+              '音を分ける': () => `歌・ドラム・ベース・その他の音に分けている（${{gpu: 'GPU 版で 1 分ほど', cpu: 'CPU 版で 5 分ほど'}[sepSpeed()] || 'GPU 版で 1 分・CPU 版で 5 分ほど'}・曲の解析も同時に進める）`,
               '曲の解析': 'テンポの推定と構成の解析（30〜60 秒・音を分けるのと同時に進めている）',
               [WAIT]: '基本設定（型のライブラリ）を待っている', '最初の譜面を作る': '曲の流れの表と打点から最初の譜面を作っている（30 秒ほど）'};
 // 今の段（記録の最後の「== 段の名前」より後ろ）の最後の行。音を分ける段は tools/separate.py の Progress が全体の割合と残りを 1 行で書き直す
@@ -373,7 +381,8 @@ function lastLine(log) {
   const segs = (log || '').split(/(?:^|\n)== ([^\n]*)\n?/);   // [前, 名前1, 中身1, 名前2, 中身2…]
   const label = segs.length > 1 ? segs[segs.length - 2] : '', body = segs[segs.length - 1];
   const ls = body.split(/[\r\n]+/).map(s => s.trim()).filter(s => s && !s.startsWith('$ '));
-  return ls.length ? ls[ls.length - 1] : (HINT[label] || '');
+  const h = HINT[label];   // 関数＝今の様子で字を決める（音を分ける段は部品の速さ）
+  return ls.length ? ls[ls.length - 1] : ((typeof h === 'function' ? h() : h) || '');
 }
 // 裏で同時に動いている段（j.bg＝段の名前 → running・done・error・stopped・app/importer.py の _side_start）: まだその段に入っていなくても印を付ける
 const BG_MARK = {running: 'now', done: 'done', error: 'bad'};
