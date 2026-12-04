@@ -1,60 +1,55 @@
-# Auto Note Plotter（ANP）
+**English** | [日本語](README.ja.md) | [繁體中文](README.zh-Hant.md) | [简体中文](README.zh-Hans.md)
 
-Beat Saber の譜面を自動で作る Windows アプリです。曲を「歌・ドラム・ベース・その他」の音に分けて曲を理解し、
-ノーツの置き方は **BeatLeader と ScoreSaber のランク譜面から集めた「型」** を組み合わせて、決まりと計算で決めます（ノーツを置くのに AI は使いません）。
-どの型を使うかは元の音源を種にしたくじで選ぶので、同じ曲なら何度作っても同じ結果になります。
-区間ごとに方針（意思入れ）を付けて作り直し、Beat Saber で遊べる形に書き出せます。作った譜面は
-[Non-Linear Mapper（NLM）Oz-Co2版](https://github.com/Oz-Co-two/nlm-oz-co2) のプロジェクトファイル（.nlmf）なので、NLM で開いて手直し・ライティングもできます。
+# Auto Note Plotter (ANP)
 
-はじめて使う方は、まず **[チュートリアル](docs/tutorial.md)** をどうぞ。インストールから、曲の取り込み・意思入れ・難易度の作り分け・
-Beat Saber への書き出しまでを、画像付きで順番に説明しています。版ごとの変更は [リリースノート](docs/リリースノート.md) にあります。
+> This is the multilingual edition (Japanese, Simplified Chinese, Traditional Chinese, English) of
+> [Auto Note Plotter](https://github.com/Oz-Co-two/AutoNotePlotter) by Oz-Co-two. Switch the app's language with 🌐 at the bottom of the window.
 
-![Auto Note Plotter の画面](docs/images/tutorial/04-overview.png)
+Auto Note Plotter is a Windows app that makes Beat Saber maps automatically. It splits a song into vocals, drums, bass and other sounds to
+understand it, then places notes by combining **"patterns" collected from BeatLeader and ScoreSaber ranked maps** with rules and scoring
+(no AI is used to place notes). Patterns are picked by a lottery seeded by the original audio, so the same song always gives the same result.
+You can add per-section instructions, regenerate, and export a map that is ready to play in Beat Saber. Maps are saved as project files (.nlmf) for
+[Non-Linear Mapper (NLM) Oz-Co2 edition](https://github.com/Oz-Co-two/nlm-oz-co2), so you can also open them in NLM to touch them up and add lighting.
 
-## できること
+New users should start with the **[tutorial](docs/tutorial.md)** (in Japanese). It walks through installation, importing a song, instructions,
+making several difficulties and exporting to Beat Saber, step by step with screenshots. Changes per version are in the [release notes](docs/リリースノート.md) (in Japanese).
 
-- **曲を入れるだけで最初の譜面まで**: 音源を 4 つの音に分け、テンポ・構成（NLM と同じ解析）を調べて、歌・ドラムの打点と盛り上がり・くり返しに合わせて打ちます。
-- **型の範囲を選べる**: 型を取る譜面の年・★の帯・難易度・型の頻度（定番〜ごく珍しいの 5 段）を曲ごとに決められます。盛り上がる所ほど珍しい型が出ます。
-- **意思入れで作り直す**: 区間ごとに「元にする音」「量」「両手」「休み」「歌を拍に寄せる」などの方針を付け、何度でも作り直せます（変えていない所は前の譜面のまま）。
-- **難易度をまとめて作る**: 基準の難易度から上下の難易度を作り、★（BeatLeader の★の近似）・NJS・見え始める距離（JD）も決めます。
-- **Beat Saber に書き出す**: 曲の情報・カバー・プレイリストごと、Beat Saber の譜面フォルダへ直接書き出します。
-- **遊んだリプレイを見ながら直す**: BeatLeader のリプレイを、譜面と再生位置をそろえてアプリの中で見られます。
-- **NLM で仕上げる**: NLM で手直ししたクリップは、アプリで作り直しても残ります。
+![Auto Note Plotter screen](docs/images/tutorial/04-overview.png)
 
-## 動かすのに要る物
+## Features
 
-- Windows（64 ビット）。Windows 11 で確かめています。
-- 音を分ける部品（初めて開いた時にアプリの中からダウンロード・GPU 版は NVIDIA のグラフィックボード向け）。
-- NLM（任意・手直しとライティングに）・BeatLeader の Mod（任意・リプレイを見る時に）。
+- **From a song to a first map in one step**: splits the audio into 4 stems, analyzes tempo and structure (the same analysis as NLM), and places notes following vocal and drum hits, build-ups and repetitions.
+- **Choose the pattern range**: for each song, choose the years, ★ band, difficulties and pattern frequency (5 levels from Standard to Very rare) of the maps patterns come from. The bigger the build-up, the rarer the patterns.
+- **Regenerate with instructions**: add instructions per section such as "Source sound", "Amount", "Doubles", "Rest" and "Snap vocals to beats", and regenerate as often as you like (parts you didn't change stay as in the previous map).
+- **Make several difficulties at once**: create harder and easier difficulties from the base difficulty, and set ★ (an approximation of BeatLeader's ★), NJS and jump distance (JD).
+- **Export to Beat Saber**: export straight to Beat Saber's song folder, together with song info, cover and playlist.
+- **Review with your replays**: watch your BeatLeader replays inside the app, synced with the map's playback position.
+- **Finish in NLM**: clips you edit in NLM are kept when you regenerate in the app.
 
-★の値は BeatLeader の公開されている計算からの近似、型のライブラリは BeatLeader・ScoreSaber の公開されているランク譜面から集めた物で、
-BeatLeader・ScoreSaber・BeatSaver の公式の道具ではありません。
+## Requirements
 
-書き出した譜面の Info.dat には、このアプリで作った印（`_customData._editors`）が入ります。BeatSaver に上げる時は、BeatSaver の決まり
-（[Content Policy](https://beatsaver.com/policy/tos)）に従って申告してください（アップロード画面で「BeatSage or another AI mapping tool was used to create this map」を選ぶ）。
+- Windows (64-bit). Tested on Windows 11.
+- The stem-separation pack (downloaded from inside the app the first time you open it; the GPU version is for NVIDIA graphics cards).
+- NLM (optional, for touch-ups and lighting) and the BeatLeader mod (optional, for viewing replays).
 
-> **English**: Auto Note Plotter is a free Windows app that generates Beat Saber maps from a song. Note placement uses no AI models — it combines
-> patterns collected from BeatLeader and ScoreSaber ranked maps with rules and scoring. Pretrained models are used only to split the audio into stems
-> (Demucs) and inside the star-rating estimate (BeatLeader's own calculation); neither places notes. You set per-section intentions and regenerate;
-> maps export straight to Beat Saber or open in Non-Linear Mapper. Exported maps carry an ANP editor tag in Info.dat (`_customData._editors`).
-> When uploading to BeatSaver, please follow [BeatSaver's rules](https://beatsaver.com/policy/tos) and choose
-> "BeatSage or another AI mapping tool was used to create this map" on the upload page. The docs are in Japanese for now.
->
-> **Language / 语言 / 語言**: the app's screen can be shown in 日本語・简体中文・繁體中文・English — pick it with 🌐 at the bottom of the
-> window (next to the UI size). 应用界面可在窗口底部的 🌐 切换为简体中文・繁體中文・English・日本語。
-> Translations live in `tools/i18n/messages.json` (build with `python tools/i18n/build.py`, list untranslated strings with
-> `python tools/i18n/missing.py`).
+★ values are an approximation from BeatLeader's published calculation, and the pattern library is collected from ranked maps published by
+BeatLeader and ScoreSaber. This is not an official tool of BeatLeader, ScoreSaber or BeatSaver.
 
-## ダウンロード
+Pretrained models are used only to split the audio into stems (Demucs) and inside the ★ estimate (BeatLeader's own calculation); neither places notes.
 
-[リリースのページ](https://github.com/Akiraoo/AutoNotePlotter-i18n/releases/latest) から `AutoNotePlotter-<版>-win-x64.zip` をダウンロードして展開し、
-`AutoNotePlotter.exe` を開きます。初めて開いた時に、曲を理解するための部品（GPU 版 約 3.1GB・CPU 版 約 0.5GB）をダウンロードします。
-新しい版はアプリの中で更新できます。
+Exported maps carry a tag in Info.dat (`_customData._editors`) showing they were made with this app. When uploading to BeatSaver, please follow
+BeatSaver's rules ([Content Policy](https://beatsaver.com/policy/tos)) and declare it (choose "BeatSage or another AI mapping tool was used to create this map" on the upload page).
 
-## 開発（ソースから動かす）
+## Download
 
-開発のリポジトリ名は nlm-automap です。開発の決まりと構成は [CLAUDE.md](CLAUDE.md)、検討の中身は [docs/方針.md](docs/方針.md)、
-アプリの仕様は [docs/アプリ仕様.md](docs/アプリ仕様.md)、配布物の作り方は [tools/dist/README.md](tools/dist/README.md) にあります。
+Download `AutoNotePlotter-<version>-win-x64.zip` from the [releases page](https://github.com/Akiraoo/AutoNotePlotter-i18n/releases/latest), extract it and
+open `AutoNotePlotter.exe`. The first time you open it, it downloads the components for understanding songs (GPU version about 3.1 GB, CPU version about 0.5 GB).
+New versions can be installed from inside the app.
+
+## Development (running from source)
+
+The development repository name is nlm-automap. Development rules and structure are in [CLAUDE.md](CLAUDE.md), design notes in [docs/方針.md](docs/方針.md),
+the app specification in [docs/アプリ仕様.md](docs/アプリ仕様.md), and how to build the distribution in [tools/dist/README.md](tools/dist/README.md) (all in Japanese).
 
 ```
 py -3.14 -m venv .venv
@@ -62,15 +57,20 @@ py -3.14 -m venv .venv
 .venv\Scripts\python.exe app\server.py
 ```
 
-音を分ける部品は別の環境（`.venv-sep`・`requirements-sep.txt`）か、アプリの準備の窓からインストールします。
+Install the stem-separation pack in a separate environment (`.venv-sep`, `requirements-sep.txt`) or from the setup window in the app.
 
-### テスト
+### Tests
 
 ```
 .venv\Scripts\python.exe -m pytest -q
 ```
 
-## ライセンス
+### Translations
 
-GPLv3（[LICENSE](LICENSE)）。ただし音を分ける道具（`tools/separate.py`・`tools/sep_install.py`）は MIT です。
-写した物（NLM の曲の解析・書き出し・3D の見え方 ほか）と使っている部品のライセンスは [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) にあります。
+UI translations are in `tools/i18n/messages.json`. Build the app's dictionaries with `python tools/i18n/build.py`, and list strings without a
+translation with `python tools/i18n/missing.py`.
+
+## License
+
+GPLv3 ([LICENSE](LICENSE)). The stem-separation tools (`tools/separate.py`, `tools/sep_install.py`) are MIT.
+Licenses of copied code (NLM's song analysis, export, 3D view, etc.) and the components used are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

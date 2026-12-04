@@ -183,6 +183,8 @@ https://github.com/Oz-Co-two/nlm-oz-co2 ）のプロジェクトファイル（.
   `{0}` の型→行ごと→知っている切れ端）。辞書の元は `tools/i18n/messages.json`（ja・en・zh-Hans・繁體は OpenCC の s2twp で作る）→
   `python tools/i18n/build.py` が `app/static/i18n/<言語>.json` を書く。**画面の字を足したら `tools/i18n/missing.py` で訳の無い字を見て
   messages.json に足す**。曲名など訳さない所は `translate="no"`（songpick.js）。NLM で打つ「固定」等の名前は訳さずそのまま。
+  **多言語版の README**（2026-12-05）: `README.md`＝英語（GitHub の既定）・`README.ja.md`＝原作の README.md の日本語・`README.zh-Hant.md`・
+  `README.zh-Hans.md`。原作を取り込んで README.md がぶつかったら、原作の変更を README.ja.md に入れ、ほかの 3 つにも同じ所を訳して足す。
 - `app/setup.py`＋`static/js/setup.js` — 準備と設定（初回の設定画面・起動のたびに作業の場所・音を分ける部品・型のライブラリが揃って
   いるかを確かめ、足りなければ窓＝続きから入れ直す・docs/アプリ仕様.md 21 節）。取り込みの音源分離の Python は `setup.sep_runner`
   （入れたパック＝tools/sep_install.py・開発の PC は .venv-sep）。確かめは `#sutest`（=first・=resume・=running・=ok・=dev）。
