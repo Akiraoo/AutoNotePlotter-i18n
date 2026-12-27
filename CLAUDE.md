@@ -90,6 +90,8 @@ Beat Saber の譜面を、**AI（学習済みのモデル）に頼らず規則�
 - 作り方の印（`automap/make_mark.py`・報告の行 `- 作り方: `） — 前の版の報告と違えば前の譜面に寄せない。
   - 決まり: 作り方を変える引数（設定）を足したら `make_mark` にも足す。部分の行・作り方の行の形を変えたら `versions._part_of` とテストも直す。
   - メモにある事: 知らせの言い方・基準と作り方の違う派生。
+- 曲の終わりを詰めてある時（`automap/tail.py`・持ち方は NLM と同じ `musicSegs`・`fadeOut`） — 切る所の 2 秒前より後ろに新しく打たない。
+  - 決まり: 曲の終わりの拍・クリップを敷く範囲は元の長さのまま・打点を足す段は plan の `blocked` を避ける・報告の行 `tail.LINE` の形を変えたら `parse_line` とテストも。
 - テンポ・analysis — テンポは `bpm`＋`tempoParts`。無音追加は拍の位置に関係しない（元の音源の秒＝拍の時刻−無音追加）。`analysis` の `grid` が今と違うと NLM は解析し直しを求める。
 - NLM の版が上がった時 — .nlmf の形が変わり得る。
   - 決まり: 入力の .nlmf に倣ってレーンとクリップを足すだけにし、他の項目に触れない。版が上がったら出力を NLM で開けるかを確かめる。
@@ -286,6 +288,8 @@ Beat Saber の譜面を、**AI（学習済みのモデル）に頼らず規則�
 - `app/bsexport.py` — Beat Saber へ書き出す窓（中身は NLM の書き出しの写し `automap/bs_export.py`＝違うのは ANP の印だけ）。
   - 決まり: ドライブ・フォルダがあるかは `app/drives.py` で確かめる（答えないドライブでプロセスが終われなくなる）。
   - 決まり: 難易度の .dat の必須の項目は書き出しの時に足す（.nlmf の土台に欠けた物がある）。
+- `app/tail.py`＋`js/tail.js`・`js/tailcalc.js` — 曲の終わりを詰める窓（下の帯「全体」の左のボタン・NLM の写し）。
+  - 決まり: 画面の時刻は元の音源の秒・区間は曲頭からの秒・4 つの音の volume は player.js の `volAt`、曲の終わりは `songEnd()` を通す。
 - `app/replays.py` — 遊んだリプレイを BL のリプレイアプリで開く・左下の欄（`js/replaypane.js`）で再生位置をそろえる。
   - 決まり: `app/static/blreplay/`・`app/static/preview3d/` は写し＝手を入れない（blreplay の直しは `tools/blreplay_fetch.py` の PATCHES だけ）。
   - 決まり: リプレイの iframe は同じ番号で埋め込まない（別のオリジン `server.viewer_origin`・allow は `autoplay *`）・リプレイと 3D の JD はそろえない（利用者）。
@@ -309,22 +313,23 @@ Beat Saber の譜面を、**AI（学習済みのモデル）に頼らず規則�
 - `tools/dist/checkset.py` — 確かめのセット（`dev`＝配布物のふりで起動・`release`＝リリースの前の通しの確かめ）。
   - 決まり: 配布物でだけ違う所（設定・作業の場所・同梱物・部品・更新）を直したら、テストに加えて `dev` か `release` で確かめる。
   - 決まり: 利用者が PC を使っている間は窓を出さない（`release --no-window-replay --quiet-apply`・`upgrade_check.py --quiet-apply`）。
-  - 決まり: 公開の前は `tools/dist/upgrade_check.py --from <前に公開した版の zip>` も流す・作業ファイル・設定・履歴の形を変えたら、それで前の版のデータから続けられるかを見る。
+  - 決まり: 公開の準備は部品と Python の版の見直しから始める（上げる物は利用者と決める・tools/dist/README.md「脆弱性の確かめ」）。
+  - 決まり: 公開の前と、作業ファイル・設定・履歴の形を変えた時は、`tools/dist/upgrade_check.py --from <前に公開した版の zip>` で前の版のデータから続けられるかも見る。
 - `tools/sep_install.py` — 音を分ける部品（Python＋PyTorch＋Demucs＋モデル）をインストールする道具。
-  - 決まり: MIT・標準ライブラリだけで automap と app を読み込まない（`tools/separate.py` も MIT＝本体の GPLv3 を読み込ませない）。
+  - 決まり: 標準ライブラリだけ・`tools/separate.py` と同じく MIT＝GPLv3 の automap と app を読み込まない。
   - 決まり: 版を上げる時は `lock --write` で一覧を作り直し、SIZES を測り直す。
   - 決まり: 画面に出る文はダウンロード・インストール・更新の言葉で（利用者）。
   - 決まり: 節「両アプリ共通の約束」は NLM の separator/sep_install.py と同じ字・一覧（FILES・WEIGHTS・MIN_VERSIONS ほか）は NLM と同じ日に同じ版へ（`NLM_ROOT=… pytest tests/test_sep_shared.py`）。
-- `tools/library_build/` — 型のライブラリを作る道具（`fetch.py`・`build_db.py`・`make_dist.py`・`make_box_dist.py`・`update_rating.py`）。
-  - 決まり: 元の表・型の決め方・区間の点検の数え方を変えたら `make_dist.py` で作り直す。
-  - 決まり: 手本の箱の表の作り方の版・配る形を変えたら `make_box_dist.py` で作り直す。
+- `tools/library_build/` — 型のライブラリを作る道具（`fetch.py`・`build_db.py`・`update_rating.py` と、下の決まりの 3 つ）。
+  - 決まり: 変えたら作り直す: 元の表・型の決め方・区間の点検の数え方は `make_dist.py`、手本の箱の表の作り方の版・配る形は `make_box_dist.py`。
   - 決まり: 配布用のライブラリに譜面に戻せる物（`swings`・型の出た場所）と曲名・作者・hash を入れない。
   - 決まり: ランク譜面だけにするのは `sources=['ranked']`（省略は手元の譜面と混ざる）・ランクかは版の hash で見る。
   - 決まり: Pool を使う台本は `if __name__ == '__main__'` で守る（Windows は子が読み直す）・`python -I` では台本のフォルダを `sys.path` に足す。
-  - メモにある事: 型のライブラリの作り方・自分で書き出した譜面の見分け（`build_db.own_reasons`・`library_own`）・つなぐ時の注意・ScoreSaber だけのランク譜面。
+  - 決まり: 作者が断っている型の元は外す（`optout.py`・判断の記録は設定の `library_optout`＝開発の PC だけ・公開する物に名前と番号を書かない・表の info は指紋と数だけ）・公開の前は `optout_check.py` → 候補は利用者が決める（`checkset.py release` の関所が止める）。
+  - メモにある事: 型のライブラリの作り方・自分で書き出した譜面の見分け（`build_db.own_reasons`・`library_own`）・つなぐ時の注意・ScoreSaber だけのランク譜面・型の元の作者の断り。
 - `tools/nlm_project.py`・`tools/nlm_cdp.py` — NLM を見えない状態で動かす（`make`＝曲から .nlmf・`check`＝開けるか・譜面チェック）。
   - 決まり: NLM の `.venv-build` の Python に `NLM_ROOT` と `PYTHONDONTWRITEBYTECODE=1`（NLM のフォルダに何も書かない）。
-  - 決まり: `make` を 3 つ並べない（失敗する曲が出る）・失敗した曲は 1 つずつやり直す・NLM の版が上がって動かなければ `nlm_cdp.py` を NLM の `tools/cdp.py` から写し直す。
+  - 決まり: `make` を 3 つ並べない（失敗する曲が出る＝1 つずつやり直す）・NLM の版が上がって動かなければ `nlm_cdp.py` を NLM の `tools/cdp.py` から写し直す。
 - 調べと比べの道具・ほかの道具 — `tools/library_stats.py`・`library_music.py`・`song_similarity.py`・`replay_check.py`・`tools/dist/demo_song.py`（デモ曲）・`tools/nlm_export_check.py`・
   `tools/library_build/common.py`・`map_tempo.py`・`blcheck.py`（BL の基準の判定を記録）＝中身は開発メモ。
   - 決まり: `blcheck.py` に譜面を落とす処理をつながない（利用者が結果を見てから決める）。

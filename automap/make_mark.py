@@ -9,6 +9,7 @@
 報告の行の形（LINE・text の字）は作る側が読む＝変えたらテスト（tests/test_compose_regen.py・test_versions.py）も直す。
 """
 import json
+import re
 import sqlite3
 from pathlib import Path
 
@@ -115,8 +116,17 @@ def short(t):
     return '・'.join(s for k, s in SHORT if k in (t or '')) or t
 
 
+_BOX_DATA = re.compile(r'(手本の箱（[^（）]*?・表の版 \d+)(?:・\d{4}-\d\d-\d\d)?(?:・場所 \d+)?）')
+
+
+def core(t):
+    """作り方の字 → 比べる字: 手本の箱の表の作った日・場所の数を外す（2026-12-27）。元の譜面を見直して表を作り直しただけ（作り方の版は同じ）なら
+    作り方は同じ＝知らせを出さず、前の譜面にも寄せる。作り方を変えた時は表の版（melody.VERSION）を上げる"""
+    return _BOX_DATA.sub(r'\1）', t or '')
+
+
 def changed(was, now):
-    """前の版の作り方 was と今の作り方 now → 画面・報告の言い方（同じなら None）: 新しくなった（前の作りから）・変わった"""
-    if was == now:
+    """前の版の作り方 was と今の作り方 now → 画面・報告の言い方（同じなら None・表の中身だけの違いも同じ＝core）: 新しくなった（前の作りから）・変わった"""
+    if core(was) == core(now):
         return None
     return '作り方が新しくなった' if was == OLD else '作り方が変わった'

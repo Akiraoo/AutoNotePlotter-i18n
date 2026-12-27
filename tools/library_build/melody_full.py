@@ -13,6 +13,8 @@
   十分ばらばらな情報として使える」）: 行は「リズム（打点 4 つの間・両手か）・歌の高さの分かる打点の並び・高さの差の並び（半音に丸める）・
   テンポの帯（5 BPM）・置き方（両手の 4 振り）」と数だけ。同じ中身はまとめ、行は中身の順に並べる（元の順が分からない）。生の高さ・時刻・譜面の番号は無い。
 - 作者・曲での絞り込みは作る時だけ（--playlist・一覧を変えて別のファイルに）。場所をたどる控え（曲・拍つき）は --trace の別ファイル（手元だけ）。
+- 作者が断っている譜面は一覧から外す（2026-12-21 利用者・tools/library_build/optout.py・make_dist.py と同じ記録と決まり）: 設定の library_optout
+  が無ければ外さない＝前と同じ答え。表の info の optout に記録の指紋と数（名前・番号は入れない）。--optout <記録>・--no-optout（比べ用）。
 - 行ごとに配置の段 lv（−2〜+3・place_level＝その配置を箱に入れてよい一番下の振りにくさの段・同じ行の場所で一番上）と珍しさ pn（その配置＝
   両手の 4 振りが表の全部で置かれた回数を melody.PN_BINS で 5 段に丸めた物）を持つ（2026-11-28・作り方の版 2）。どちらも粗い値で、曲・作者・
   位置は持たない。compose は小節の振りにくさの段以下の行だけを箱に入れる（melody.apply の tough）。--min-placed N＝表の全部で N 回以上
@@ -34,6 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import library_themes as LT  # noqa: E402
 import map_tempo as TP  # noqa: E402
 import melody_places as MP  # noqa: E402
+import optout as OPT  # noqa: E402
 from automap import library_db as DB  # noqa: E402
 from automap import lottery  # noqa: E402
 from automap import melody as M  # noqa: E402
@@ -310,9 +313,11 @@ def song_rows(con, e, ranks=('Expert', 'ExpertPlus'), other_dir=None):
     return mid, bpm, out, None
 
 
-def build(manifests, out_path, db=None, log=print, playlist=None, trace=None, other_dir=None, jobs=12, min_placed=1, max_chain=0, dump=None):
+def build(manifests, out_path, db=None, log=print, playlist=None, trace=None, other_dir=None, jobs=12, min_placed=1, max_chain=0, dump=None,
+          optout=None):
     """min_placed＝表の全部で何回以上置かれた配置（両手の 4 振り）の行だけ入れるか（1＝全部）・max_chain＝表だけから 1 つに決まって
-    つなげられる道の上限（つなぎの数・0＝切らない・cut_chains）・dump＝集めた行の控え（pickle・write_shapes に渡せる形）"""
+    つなげられる道の上限（つなぎの数・0＝切らない・cut_chains）・dump＝集めた行の控え（pickle・write_shapes に渡せる形）・
+    optout＝作者の断り（optout.load の答え・None＝外さない＝前と同じ答え）"""
     t0 = time.time()
     es, got_k = [], set()
     for mf in manifests:
@@ -324,6 +329,15 @@ def build(manifests, out_path, db=None, log=print, playlist=None, trace=None, ot
                 continue
             got_k |= {k, e['key']}
             es.append(e)
+    stamp = None
+    if optout is not None:   # 作者の断り（一覧の重なりを除いた後に外す＝外した曲を後ろの一覧の同じ曲で拾い直さない）
+        why = {e['key']: optout.why(e['key'], e.get('mapper')) for e in es}
+        gone = {k: w for k, w in why.items() if w}
+        es = [e for e in es if not gone.get(e['key'])]
+        nm = optout.no_meta([e['key'] for e in es])
+        stamp = optout.rules.stamp(len(gone))
+        log(f'作者の断りで外す曲: {len(gone)}（{"・".join(f"{w} {list(gone.values()).count(w)}" for w in sorted(set(gone.values())))}）'
+            + (f'・BeatSaver の情報が無い曲 {len(nm)}（作者の欄でだけ見た）' if nm else ''))
     src = DB.open_db(db)
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -379,6 +393,8 @@ def build(manifests, out_path, db=None, log=print, playlist=None, trace=None, ot
     info = {'version': M.VERSION, 'kind': 'full', 'playlist': playlist, 'shapes': len(agg), 'built_at': time.strftime('%Y-%m-%dT%H:%M:%S'),
             'manifest': [str(m) for m in manifests], 'db': str(DB.db_path(db)), 'songs': n_ok, 'places': n_pl, 'max_move': M.FULL_MAX_MOVE,
             'skipped': skipped}
+    if stamp:
+        info['optout'] = stamp
     dst.executemany('INSERT INTO info VALUES (?,?)', [(k, json.dumps(v, ensure_ascii=False)) for k, v in info.items()])
     dst.commit()
     dst.close()
@@ -391,7 +407,7 @@ def build(manifests, out_path, db=None, log=print, playlist=None, trace=None, ot
         import pickle
         with open(dump, 'wb') as f:
             pickle.dump({'agg': agg, 'lvs': lvs, 'placed': placed, 'n_ok': n_ok}, f)
-    oinfo = write_shapes(agg, lvs, placed, out_path, n_ok, min_placed=min_placed, max_chain=max_chain, log=log)
+    oinfo = write_shapes(agg, lvs, placed, out_path, n_ok, min_placed=min_placed, max_chain=max_chain, log=log, optout=stamp)
     log(f'手本の全部の所の表: 曲 {n_ok}（一覧 {len(es)}・飛ばした {skipped}）・場所 {oinfo["places"]}・行 {oinfo["rows"]}'
         + (f'（{oinfo["min_placed"]} 回以上置かれた配置だけ）' if oinfo['min_placed'] > 1 else '')
         + (f'（つながりを {max_chain} 行で切った・抜いた行 {oinfo["chain"]["cut_rows"]}）' if max_chain else '')
@@ -399,7 +415,7 @@ def build(manifests, out_path, db=None, log=print, playlist=None, trace=None, ot
     return oinfo
 
 
-def write_shapes(agg, lvs, placed, out_path, n_ok, min_placed=1, max_chain=0, log=print, cut_log=None):
+def write_shapes(agg, lvs, placed, out_path, n_ok, min_placed=1, max_chain=0, log=print, cut_log=None, optout=None):
     """集めた行（agg＝鍵 → 場所の数・lvs＝鍵 → 配置の段・placed＝配置 → 置かれた回数）→ compose が読む表（--out の形）。
     min_placed＝何回以上置かれた配置の行だけ・max_chain＝表だけから 1 つに決まってつなげられる道を何行までにするか（0＝切らない・cut_chains）。
     珍しさ（pn）は絞る・切る前の全部の場所で数える（同じ配置は同じ珍しさの段）。行の数（n）は残した行の場所の数のまま（行は丸ごと抜く）"""
@@ -423,6 +439,8 @@ def write_shapes(agg, lvs, placed, out_path, n_ok, min_placed=1, max_chain=0, lo
              'max_chain': int(max_chain or 0)}
     if chain:
         oinfo['chain'] = chain
+    if optout:   # 作者の断りの記録の指紋と数（optout.Rules.stamp・名前・番号は入れない）
+        oinfo['optout'] = optout
     o.executemany('INSERT INTO info VALUES (?,?)', [(k, json.dumps(v, ensure_ascii=False)) for k, v in oinfo.items()])
     o.commit()
     o.close()
@@ -655,6 +673,8 @@ def main():
                     help='表の全部で N 回以上置かれた配置（両手の 4 振り）の行だけ入れる（既定 1＝全部・珍しさ pn は絞る前の回数で数える）')
     ap.add_argument('--max-chain', type=int, default=0, metavar='N',
                     help='表だけから前後へ 1 つに決まってつなげられる道を N 行（つなぎの数）までに切る（超える所で続く 3 行を抜く・0＝切らない）')
+    ap.add_argument('--optout', default=None, help='作者の断りの記録のフォルダ（省略は設定の library_optout・無ければ外さない）')
+    ap.add_argument('--no-optout', action='store_true', help='作者の断りで外さない（比べ用・公開には使えない）')
     ap.add_argument('--reindex', default=None, metavar='表',
                     help='今ある表（--out の形）に索引と見出しを付けるだけ（行の中身は変えない・--manifest・--out は要らない）')
     a = ap.parse_args()
@@ -664,7 +684,9 @@ def main():
     if not a.manifest or not a.out:
         ap.error('--manifest と --out が要る（--reindex の時は要らない）')
     od = None if a.no_other else (a.other_cache or str(Path(a.out).parent / 'other_notes'))
-    build(a.manifest, a.out, a.db, playlist=a.playlist, trace=a.trace, other_dir=od, jobs=a.jobs, min_placed=a.min_placed, max_chain=a.max_chain)
+    applied = None if a.no_optout else OPT.load(path=a.optout)
+    build(a.manifest, a.out, a.db, playlist=a.playlist, trace=a.trace, other_dir=od, jobs=a.jobs, min_placed=a.min_placed, max_chain=a.max_chain,
+          optout=applied)
     reindex(a.out, fresh=True)   # 索引と見出し（compose が小節ごとに要る行だけ引く）
 
 

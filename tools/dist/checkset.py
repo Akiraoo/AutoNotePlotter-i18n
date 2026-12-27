@@ -7,7 +7,9 @@
              （app/config.local.json・.venv-sep・開発用の型のデータベース・リポジトリの out/）を見ず、同梱物（配布用の
              型のライブラリ・nlm-rating・埋め込み用の Python）は置き場の bundle/ から読む。アプリの更新はしない（差し替えるとリポジトリを書き換える）。
              既定は準備が済んだ形（作業フォルダ・CPU 版の部品＝parts/cpu を使い回す）・--first-run で初回の設定画面から。
-  ② release  リリースの前の通しの確かめ（1 コマンド）: テスト（全部・曲の解析の答え合わせは控えを使わずに計算）→
+  ② release  リリースの前の通しの確かめ（1 コマンド）: 型の元の作者の断りの関所（開発の PC の設定 library_optout がある時・
+             tools/library_build/optout.py の gate＝確かめの道具の結果が 7 日以内で決めていない候補 0・同梱する表の指紋が今の記録と同じ）→
+             テスト（全部・曲の解析の答え合わせは控えを使わずに計算）→
              配布物を作る → 配布物の中の確かめ（check_dist.py）→ まっさらな設定で起動（同じ設定のブラウザ版の 2 つ目は動かない）→
              作業フォルダ（日本語と空白の入った場所）→ 音を分ける部品（CPU 版・インストールの途中でアプリを強制終了して続きから）→
              デモ曲（合成）の取り込み → 作り直し → ★ → 難易度の展開 → Beat Saber に書き出す（2 回・プレイリストは 1 行）→
@@ -37,6 +39,7 @@ Beat Saber への書き出し先はどちらも置き場の中に決めておく
   .venv/Scripts/python.exe tools/dist/checkset.py release [--skip-tests] [--skip-build] [--net] [--window] [--no-c] [--no-update] [--port 8776]
       [--no-window-replay] [--quiet-apply]   （画面に窓を出さない＝利用者が PC を使っている間: 窓のアプリのリプレイを飛ばし、更新の差し替えは
                                               起動用の exe を --quiet で・2026-11-28）
+      [--no-optout-gate]   （型の元の作者の断りの関所を飛ばす＝開発中の確かめだけ・報告に「公開には使えない」と残る）
   .venv/Scripts/python.exe tools/dist/checkset.py parts [--variant cpu]
   .venv/Scripts/python.exe tools/dist/checkset.py demo
 """
@@ -956,6 +959,35 @@ def quiet_apply(srv, app):
     srv.stop()
 
 
+def optout_gate(R, a):
+    """型の元の作者の断りの関所（2026-12-21 利用者・tools/library_build/optout.py の gate）: 開発の PC の設定 library_optout がある時だけ、
+    確かめの道具（optout_check.py）の最後の結果が新しく決めていない候補が 0・同梱する型のライブラリと手本の箱の表の指紋が今の判断の記録と同じかを見る。
+    違えば止める（何をすればよいかを字で）。設定が無い PC は飛ばす（知らせだけ）"""
+    name = '型の元の作者の断り（確かめの道具の結果・同梱する表の指紋）'
+    d = str(REPO / 'tools' / 'library_build')
+    if d not in sys.path:
+        sys.path.insert(0, d)
+    import optout as OPT   # noqa: E402  （標準の部品だけ）
+    from automap import config
+    cfg = config.load(config.DEV)
+    if a.no_optout_gate:
+        R.skip(name, '--no-optout-gate で飛ばした（この確かめは公開には使えない）')
+        R.notes['型の元の作者の断り'] = '確かめていない（--no-optout-gate・公開には使えない）'
+        return
+    f = OPT.folder(cfg)
+    if f is None:
+        R.skip(name, f'設定の {OPT.CONFIG_KEY} が無い（判断の記録を持つ開発の PC でない）')
+        return
+    lib = Path(cfg['library_db']).parent / 'library-dist.sqlite' if cfg.get('library_db') else None
+    with R.step(name) as s:
+        _, bad = OPT.gate(cfg, lib, BE.box_source(cfg))
+        need(not bad, '公開の前に直す（tools/dist/README.md「型の元の作者の断り」）:\n  ' + '\n  '.join(bad))
+        last = OPT.read_json(f / OPT.LAST) or {}
+        fp = OPT.Rules(OPT.read_json(f / OPT.DECISIONS)).fp()
+        s['note'] = f'最後の確かめ {last.get("at")}・決めていない候補 0・記録の指紋 {fp[:12]}…'
+        R.notes['型の元の作者の断り'] = f'確かめた（{last.get("at")}・記録の指紋 {fp[:12]}…）'
+
+
 def cmd_release(a):
     import psutil  # noqa: F401  （後片付けに使う・無ければ先に止める）
     root = check_root(a.dir)
@@ -972,6 +1004,8 @@ def cmd_release(a):
     srv = rels = None
     ok = False
     try:
+        optout_gate(R, a)   # 型の元の作者の断り（公開の前の関所・止まる時は先に）
+
         # 0. テスト（全部）。曲の解析の答え合わせ（NLM と同じ答え）は普段は控えで済ませるので、ここでは必ず計算する
         #    （tests/test_song_analysis.py の AUTOMAP_FULL_ANALYSIS・2026-11-09 利用者「リリース前に確認が出来ていれば良い」）
         def run_tests():
@@ -1326,6 +1360,8 @@ def main(argv=None):
     r.add_argument('--no-update', action='store_true', help='更新を飛ばす')
     r.add_argument('--quiet-apply', action='store_true', help='更新の差し替えの小さな窓を出さない（起動用の exe を --quiet で・利用者が PC を使っている時）')
     r.add_argument('--no-window-replay', action='store_true', help='窓のアプリ（WebView2）で左下の欄のリプレイを確かめるのを飛ばす（画面に窓が出る）')
+    r.add_argument('--no-optout-gate', action='store_true',
+                   help='型の元の作者の断りの関所を飛ばす（開発中の確かめだけ・報告に「公開には使えない」と残る）')
     r.add_argument('--port', type=int, default=8776, help='使う番号の頭（+1 配布元・+2 C ドライブ・+3 check_dist・+5 窓のアプリ（+25 リプレイの窓）・+6 WebView2 の CDP）')
     p = sub.add_parser('parts', help='音を分ける部品を parts/<種類>/ に入れる')
     p.add_argument('--variant', default='cpu', choices=list(SI.VARIANTS))

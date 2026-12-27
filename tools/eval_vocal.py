@@ -26,7 +26,41 @@ from automap import rhythm  # noqa: E402
 from library_stats import load, find, parse_diff  # noqa: E402
 
 
+GRID_TOL = 0.002    # 目盛りちょうどとみる近さ（拍・.dat の時刻は小数 3〜5 桁に丸めてある）
+GRID_GAIN = 0.25    # 一定のずれを引くと目盛りに乗るノーツがこれだけ（全部のうちの割合）増える時だけ引く
+
+
+def grid_shift(beats):
+    """譜面の全部のノーツが 1/4 拍の目盛りから同じだけずれて書かれている時、そのずれ（拍）・無ければ 0.0（2026-12-19）。
+    手元の 150 曲のうち 22 曲がこの形で（曲の頭の無音をそろえずに、目盛りの方をずらした譜面・ca40 は +0.002 拍）、小数 3 桁で同じ拍かを
+    見る比べでは必ず一致 0% になっていた。1/4 拍の目盛りに乗るノーツが一番多くなるずれのうち、半拍に乗る数が多い方（±1/4 拍まで＝拍の頭と
+    半拍のどちらが多いかは曲による＝裏拍の多い ca40 で半拍ずらしてしまうので見ない）"""
+    b = np.asarray(beats, float)
+    if not len(b):
+        return 0.0
+    on = lambda sh, g: np.abs((b - sh) * g - np.round((b - sh) * g)) <= GRID_TOL * g + 1e-9
+    frac = np.round(b % 0.25, 3) % 0.25
+    best = max(np.unique(frac), key=lambda f: (int(on(f, 4).sum()), -min(f, 0.25 - f)))
+    now = np.abs(b - np.round(b * 4) / 4) < 0.0005   # 今のままで同じ拍とみられるノーツ（小数 3 桁の比べ）
+    if on(best, 4).mean() - now.mean() < GRID_GAIN:
+        return 0.0
+    near = (b - best + 0.125) % 0.25 - 0.125
+    best = float(best + np.median(near[np.abs(near) <= GRID_TOL + 1e-9]))
+    best = min((best + k / 4 for k in range(-2, 2) if abs(best + k / 4) <= 0.25), key=lambda f: (-int(on(f, 2).sum()), abs(f)))
+    return round(best, 4)
+
+
+def on_grid(beats, shift):
+    """一定のずれを引いた拍（小数 3 桁・目盛り（1/12 拍）のすぐ近くは目盛りちょうどに＝丸めの 1 桁の違いで外れない）。ずれが無ければそのまま"""
+    if not shift:
+        return beats
+    b = np.asarray(beats, float) - shift
+    g = np.round(b * 12) / 12
+    return sorted({round(float(x), 3) for x in np.where(np.abs(b - g) <= GRID_TOL + 0.0005, g, b)})
+
+
 def map_of(folder, want):
+    """譜面 → {bpm, song, diff, beats（目盛りからの一定のずれを引いた後）, lead_ms（同じずれを音の側から引く分＝rhythm.analyze に渡す）…}"""
     info = load(find(folder, 'Info.dat'))
     bpm = float(info['_beatsPerMinute'])
     song = find(folder, info.get('_songFilename') or 'song.egg')
@@ -40,7 +74,8 @@ def map_of(folder, want):
                 if bpmch:
                     return None
                 beats = sorted({round(n[0], 3) for n in notes if n[1] in (0, 1)})
-                return {'bpm': bpm, 'song': song, 'diff': d, 'beats': np.array(beats), 'name': f"{info.get('_songAuthorName')} - {info.get('_songName')}",
+                sh = grid_shift(beats)
+                return {'bpm': bpm, 'song': song, 'diff': d, 'beats': np.array(on_grid(beats, sh)), 'lead_ms': -sh * 60000 / bpm if sh else 0, 'name': f"{info.get('_songAuthorName')} - {info.get('_songName')}",
                         'mapper': info.get('_levelAuthorName'), 'offset': float(info.get('_songTimeOffset') or 0)}
     return None
 
@@ -94,14 +129,14 @@ def seg_rows(stems, m):
     間にある人のノーツ（扱いで変わらない）。寄せる前の位置・遅れは rhythm.analyze と同じ"""
     from automap import audio
     bpm = m['bpm']
-    ons, info = rhythm.analyze(stems, bpm, 0)
+    ons, info = rhythm.analyze(stems, bpm, m['lead_ms'])
     bias = info['drum_bias_ms'] / 1000 * bpm / 60
     back = [o for k in ('kick', 'snare', 'hihat', 'other') for o in ons[k]]
     H = set(np.round(m['beats'], 3))
 
     def notes(layered):
         vn = audio.vocal_notes(stems / 'vocals.flac', layered=layered)
-        r0 = np.array([audio.sec_to_beat(x['t0'], bpm, 0) - bias for x in vn])
+        r0 = np.array([audio.sec_to_beat(x['t0'], bpm, m['lead_ms']) - bias for x in vn])
         vb = float(np.clip(rhythm.vocal_lag([r for r, x in zip(r0, vn) if x['s'] >= 0.3]), -0.04 * bpm / 60, 0.04 * bpm / 60))
         return vn, r0, vb, [x['cont'] and x['dip'] < rhythm.WEAK_DIP_DB for x in vn]
 
@@ -155,7 +190,7 @@ def main(argv=None):
         if not (stems / 'separate.json').exists():
             subprocess.run([str(sep_py), str(ROOT / 'tools' / 'separate.py'), m['song'], '--out', str(stems)], check=True,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        ons, info = rhythm.analyze(stems, m['bpm'], 0)
+        ons, info = rhythm.analyze(stems, m['bpm'], m['lead_ms'])
         vb = info['vocal_bias_ms'] / 1000 * m['bpm'] / 60
         vs = [v for v in ons['vocal'] if v.s >= 0.3]
         r = np.array([v.raw for v in vs]) + vb          # ドラムで合わせた目盛りに対する歌の始まり（拍）
@@ -185,7 +220,7 @@ def main(argv=None):
 
 def main_seg(a):
     """--seg: 区切りの扱いごとの表（2026-11-08・手元の 149 曲で 一致 56.8→60.6→63.2%・1/4 拍ずれ 13.6→8.4→8.6%・拾えた 62.2→61.7→59.9%）。
-    分けた音が無い曲は飛ばす（--seg では分けない）"""
+    分けた音が無い曲は飛ばす（--seg では分けない）。譜面の一定のずれを引く前（2026-12-19 まで）の数＝今の数とは比べない（docs/開発メモ）"""
     tot = [np.zeros(5) for _ in SEG]
     print('| 曲（譜面の作者・BPM） | ' + ' | '.join(SEG) + ' |')
     print('|---|' + '---|' * len(SEG))
@@ -225,7 +260,7 @@ def pull_rows(job):
     if not m or not m['song'] or abs(m['offset']) > 1e-6 or not (stems / 'vocals.flac').exists():
         return None
     bpm = m['bpm']
-    ons, _ = rhythm.analyze(stems, bpm, 0)
+    ons, _ = rhythm.analyze(stems, bpm, m['lead_ms'])
     H = set(np.round(m['beats'], 3))
     has = lambda b: round(b, 3) in H
     v0 = [o for o in ons['vocal'] if o.s >= 0.3]

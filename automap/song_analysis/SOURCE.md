@@ -7,7 +7,7 @@
 - 写した日: 2026-11-11
 - ライセンス: GPLv3（NLM 全体が GPLv3。原作者 helba さん・Oz-Co2。NLM の LICENSE・THIRD_PARTY_NOTICES.txt）。
   中身に他所から写したコードの記載は無い（論文の方法の名前だけ: McFee & Ellis (2014) のラプラシアン分割 等）。
-- 依存: librosa 1.0.0・numpy・scipy・scikit-learn 1.9.1・soundfile（m4a 等は ffmpeg）。NLM と同じ版にそろえる
+- 依存: librosa 1.0.1・numpy・scipy・scikit-learn 1.10.0・soundfile（m4a 等は ffmpeg）。NLM と同じ版にそろえる
   （NLM は版を上げる時に採点＝テンポ 63 曲・構成 39 曲で比べている。版が違うと答えが変わり得る）。
 - 写し直し・比べ: `tools/sync_nlm_analysis.py diff|update|check`。
 

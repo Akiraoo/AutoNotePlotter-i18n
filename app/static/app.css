@@ -13,6 +13,7 @@
   --grid:#262626; --gridBar:#3a3a3a; --head:#ff9f1a; --selFill:rgba(16,185,129,0.16);
   --voc:#e8590c; --drm:#3092ff; --bas:#2fbf71; --oth:#b15be6;
   --font:"M PLUS Rounded 1c","Segoe UI","Hiragino Sans","Yu Gothic UI","Yu Gothic",sans-serif;
+  --cut:#ffd65a; --cutDim:rgba(8,8,10,.62);   /* 曲の終わりを詰める（tail.css・timeline.js）: 切る所の線・切った所より後ろを暗く */
   --side:520px; --lanesH:420px;
   color-scheme:dark;
 }

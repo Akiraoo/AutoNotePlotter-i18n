@@ -46,6 +46,7 @@ from automap import nlmf  # noqa: E402
 from automap import rating_scale  # noqa: E402  （★の物差し・前の境目の読み替え）
 from automap import diffs  # noqa: E402  （難易度の名前・基準と派生）
 from automap import lazy, written  # noqa: E402,F401
+from automap import tail  # noqa: E402  （曲の終わりを詰める・詰めてあるか）
 # 重い部品（作る処理＝scipy 等・曲のデータを作る部品 app/songdata.py）は使う時に読む（起動を速く・2026-11-09・automap/lazy.py）。
 # NLM で直したかの判定（cli._edited_since_written・_state_path・_sha・_save）は軽い automap/written.py から（重い側を読まない）
 cli = lazy.Module('automap.__main__', light='automap.written')
@@ -402,10 +403,19 @@ def diff_listing(proj, base, as_written=False):
     return out
 
 
+def song_seconds(p):
+    """分けた音の長さ（秒＝元の音源の長さ・画面の曲の長さ S.D.dur と同じ）。分からなければ None"""
+    try:
+        return float(json.loads((CACHE / song_of(p) / 'separate.json').read_text(encoding='utf-8'))['seconds'])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 def chart(src, diff=None):
     """結果のファイルの作った譜面: ノーツ（秒・拍）とクリップ（ノーツのレーン）。クリップごとの状態（NLM とのやり取りの決まり＝
     nlmf.classify: 作ったまま・手で直した・固定・利用者のクリップ・前の形式）と、作ったクリップのレーンの隙間（NLM で消した所）も。
-    diff＝見る難易度（無ければファイルの基準の難易度＝file_diff）。答えに diff（名前）・key・base（基準）・diffs（ある難易度の一覧）"""
+    diff＝見る難易度（無ければファイルの基準の難易度＝file_diff）。答えに diff（名前）・key・base（基準）・diffs（ある難易度の一覧）・
+    tail（曲の終わりを詰めてあるか＝automap/tail.state・元の音源の秒・分けた音の長さが分からなければ None）"""
     proj = nlmf.load(src)
     bpm = float(proj['bpm'])
     off = ((proj.get('graph') or {}).get('song') or {}).get('offset') or 0
@@ -425,16 +435,15 @@ def chart(src, diff=None):
         clips.append({'id': s.get('id'), 'label': s.get('label') or '', 'track': s.get('track', 0), 'b0': b0, 'b1': b1,
                       't0': sec(b0), 't1': sec(b1), 'n': n, 'state': st, 'reason': STATE_TEXT.get(st, st),
                       'keep': st != 'app', 'main': (s.get('track') or 0) == lane})
-    holes = []
+    holes, secs_ = [], song_seconds(src)
     if lane is not None and new_fmt:
-        try:   # 曲の終わり（作り直しと同じ＝分けた音の長さ＋無音追加を4拍にそろえる）
-            secs_ = json.loads((CACHE / song_of(src) / 'separate.json').read_text(encoding='utf-8'))['seconds']
+        if secs_:   # 曲の終わり（作り直しと同じ＝分けた音の長さ＋無音追加を4拍にそろえる・曲の終わりを詰めてあっても元の長さのまま）
             end = math.ceil((secs_ + lead) * bpm / 60 / 4) * 4
-        except (OSError, ValueError, KeyError):
+        else:
             end = max((c['b1'] for c in clips if c['main']), default=0)
         holes = [[a, b, sec(a), sec(b)] for a, b in nlmf.coverage_holes(proj, dk, lane, end)]
     return with_reasons({'notes': notes, 'clips': clips, 'holes': holes, 'lane': lane, 'notesLanes': proj.get('notesLanes') or 1,
-                         'diff': d, 'key': dk, 'base': base, 'diffs': diff_listing(proj, base, as_written)})
+                         'diff': d, 'key': dk, 'base': base, 'diffs': diff_listing(proj, base, as_written), 'tail': tail.state(proj, secs_)})
 
 
 # ---- 作業ファイル ----
@@ -1146,8 +1155,10 @@ def connect():
     import replays    # noqa: E402  （遊んだリプレイを BL のリプレイアプリで開く・docs/アプリ仕様.md 26 節）
     import shortfall  # noqa: E402  （量 + を付けたのに増やせなかった区間の案内・docs/意思入れ.md 10 節）
     import langpack   # noqa: E402  （言語・言語パック・docs/アプリ仕様.md 27 節）
+    import tail as tail_app   # noqa: E402  （曲の終わりを詰める・docs/アプリ仕様.md 28 節・app/tail.py）
     me = sys.modules[__name__]
-    for mod in (importer, versions, library, rating, check, workio, expand, setup, bsexport, update, njsbase, repeats, replays, shortfall, langpack):
+    for mod in (importer, versions, library, rating, check, workio, expand, setup, bsexport, update, njsbase, repeats, replays, shortfall, langpack,
+                tail_app):
         g, p = mod.routes(me)
         GET_ROUTES.update(g)
         POST_ROUTES.update(p)

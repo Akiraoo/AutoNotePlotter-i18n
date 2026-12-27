@@ -20,6 +20,7 @@ import * as replays from './replays.js';
 import * as replaypane from './replaypane.js';
 import * as update from './update.js';
 import * as songpick from './songpick.js';
+import * as tail from './tail.js';
 import {t, tf, th, raw, lang} from './i18n.js';   // 画面の字（docs/開発メモ/多言語.md・キーの頭 main.）
 
 const {P, STEM} = player;
@@ -172,7 +173,7 @@ function renderDiffs() {
 // 一覧を薄くして上に札・止めたボタン（class="lockable"）は薄く。止め方: lockable を押す・作業ファイルを変える操作（store.commit・元に戻す・
 // やり直す）・作り直す・帯の量のラインと意思入れの操作は止めて、帯を光らせて知らせる（emit('locked')）。見る・再生・区間を選ぶ・3D・★・
 // 「難易度を展開」はそのまま。履歴の版・別の案を見ている間は基準だけ（見る難易度を選べない）なので、ここには来ない
-const LOCKABLE = ['gen', 'histBtn', 'libBtn', 'undo', 'redo', 'iRegen', 'iCands', 'wioLoad', 'wioClear'];   // iCandsBand（別の案の★の帯）は 2026-11-26 に・iCandsRare（ごく珍しい型まで）は 2026-11-28 に除いた
+const LOCKABLE = ['gen', 'histBtn', 'libBtn', 'undo', 'redo', 'iRegen', 'iCands', 'wioLoad', 'wioClear', 'tailBtn'];   // iCandsBand（別の案の★の帯）は 2026-11-26 に・iCandsRare（ごく珍しい型まで）は 2026-11-28 に除いた
 function lockUI() {
   const bar = document.createElement('div'); bar.id = 'lockBar'; bar.className = 'lockBar';
   const base = raw('<span class="lockBase"></span>'), view = raw('<span class="lockView"></span>');
@@ -261,14 +262,14 @@ function topbar() {
     [...$('stems').children].forEach((b, i) => b.classList.toggle('off', !P.on[i])); });
   on('history', () => { $('undo').disabled = !canUndo(); $('redo').disabled = !canRedo(); });
   on('frame', () => { if (!S.D) return; const now = S.t;
-    $('time').textContent = tf('main.time', '{t} / {dur}　拍 {beat}', {t: fmt(now), dur: fmt(S.D.dur), beat: beatOf(now).toFixed(1)}); });
+    $('time').textContent = tf('main.time', '{t} / {dur}　拍 {beat}', {t: fmt(now), dur: fmt(player.songEnd()), beat: beatOf(now).toFixed(1)}); });
 }
 // Space は画面のどこでも再生・停止（利用者 2026-10-26）。ボタン等に当たっている時に押すと、そのボタンが押されて選んでいる物がさらに
 // 選ばれていた（ボタンは Space を離した時に押される）＝押す時も離す時も先に受けて止める。字を打つ欄の中だけは字のまま
 const typing = el => !!el && (el.tagName === 'TEXTAREA' || el.isContentEditable ||
   (el.tagName === 'INPUT' && /^(text|search|number|email|url|tel|password)$/i.test(el.type || 'text')));
 window.addEventListener('keydown', e => {
-  if (e.code !== 'Space' || typing(e.target)) return;
+  if (e.code !== 'Space' || typing(e.target) || tail.isOpen()) return;   // 「曲の終わりを詰める」の窓では Space＝終わりの試聴（tail.js）
   e.preventDefault(); e.stopPropagation();
   if (!e.repeat && S.D) player.toggle();
 }, true);
@@ -456,6 +457,7 @@ async function reloadChart() {
   if (my !== DF.seq) return;
   S.D.notes = c.notes; S.D.clips = c.clips; S.D.holes = c.holes;
   S.D.key = c.key; S.D.diff = c.diff; S.D.base = c.base; S.D.diffs = c.diffs;
+  tail.apply(c.tail);   // 曲の終わりを詰めてあるか（NLM で変えた後・作り直した後も今の物に）
   await loadSongs(); showSong(S.song); fileInfo();
   emit('chart'); tl.draw();
 }
@@ -467,7 +469,7 @@ function reportHTML(md) {   // 報告（<結果>.report.md）の、意思入れ�
   const machine = l => { const m = /^- [^\[{]*: ([\[{].*)$/.exec(l.trimEnd()); if (!m) return false;
     try { const v = JSON.parse(m[1]); return Array.isArray(v) ? v.every(x => x && typeof x === 'object') : !!v && typeof v === 'object'; } catch (e) { return false; } };
   md.split('\n').forEach(l => { if (l.startsWith('## ')) on_ = want.test(l); if (machine(l)) return;
-    if (on_ || /^- (打点|\*\*選んだ区間|型の出どころ|量の目安|前の譜面に寄せ)/.test(l)) out.push(l.replace(/\*\*/g, '')); });
+    if (on_ || /^- (打点|\*\*選んだ区間|型の出どころ|量の目安|前の譜面に寄せ|曲の終わりを詰めてある)/.test(l)) out.push(l.replace(/\*\*/g, '')); });
   let html = '', tbl = null;
   const flush = () => { if (tbl) { html += '<table>' + tbl.join('') + '</table>'; tbl = null; } };
   out.forEach(l => {
@@ -506,6 +508,7 @@ function showReport(title, html) { $('repTitle').textContent = title; $('repBody
   replaypane.init();   // 左下の欄の「リプレイ」（付けた指示と切り替え・リプレイと再生位置をそろえる）
   update.init(app);   // アプリの更新（上の列の版のボタン・docs/アプリ仕様.md 21 節）
   songpick.init(app);   // 曲を選ぶ窓（上の列の曲名・Ctrl+O）
+  tail.init(app);   // 曲の終わりを詰める（下の帯「全体」の左のボタン・docs/アプリ仕様.md 28 節）
   lockUI();   // 派生を見ている間のロック（ほかの受け持ちがボタンを作った後）
   try {
     window.anpBoot && anpBoot.set('曲の一覧');
@@ -529,6 +532,7 @@ function showReport(title, html) { $('repTitle').textContent = title; $('repBody
   if (location.hash.startsWith('#rltest')) await replays.selfTest(location.hash.split('=')[1] || 'list');   // リプレイを見る窓（=list・=empty・=nodir・=open）
   if (location.hash.startsWith('#rstest')) await replaypane.selfTest(location.hash.split('=')[1] || 'fake');   // 左下の欄のリプレイと同期（=fake・=real）
   if (location.hash.startsWith('#sptest')) await songpick.selfTest(decodeURIComponent(location.hash.slice(8)));   // 曲を選ぶ窓（=arcview・=q=字）
+  if (location.hash.startsWith('#tailtest') && S.D) await tail.selfTest((location.hash.split('=')[1] || '').split('&')[0]);   // 曲の終わりを詰める（写しの場所だけ・=open・=look＝画像用）
   if (location.hash.startsWith('#bstest')) {   // 下の段の境目（付けた指示と 3D）のドラッグ: #bstest=割合[&hold（離さない＝ドラッグ中を画像に）|&dbl（離した後にダブルクリック）]
     const [f, ...o] = (location.hash.split('=')[1] || '0.6').split('&'), b = $('bottom').getBoundingClientRect(), bs = $('bsplit');
     const at = x => ({clientX: b.left + b.width * x, clientY: b.top + 40, bubbles: true});

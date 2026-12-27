@@ -18,7 +18,8 @@ automap/melody.BOX_FILE）を作る（docs/ライブラリ仕様.md 6.17・docs/
 - 作った表（problems・build_embed.py・checkset.py・tests/test_box_dist.py も使う）: 上と同じ版と切った長さ・配布の形の版（info.dist.version）・
   **辿れる物が無い**＝表は決まった物だけ（info・shapes_t・dict_*・VIEW shapes）・shapes の列は決まった 15 列・info の項目は決まった物だけ・
   辞書の字と行の値は列ごとの決まった形だけ（数の並び・真偽の並び・置き方の 3 つ組の並び・ドラムの字＝曲名・作者・hash・時刻・拍が入る余地が無い）・
-  行は中身の順（melody_full.write_shapes と同じ並べ方＝曲・譜面・曲の中の位置の順が残らない）
+  行は中身の順（melody_full.write_shapes と同じ並べ方＝曲・譜面・曲の中の位置の順が残らない）・作者の断りの印（info.optout）は指紋と数だけ
+  （optout.stamp_ok・2026-12-21＝外した人の名前・番号は入らない）
 - 同じ答え（check）: 読む側から見た全部の行（全部の列・型まで）が元と同じ・読む側の問い合わせ（melody._Lazy.rows＝3 つの索引）の全部の鍵で
   同じ答え・melody.load が索引の道で読める（知らせが無い）・info は dist の外が元と同じ
 """
@@ -35,6 +36,9 @@ REPO = Path(__file__).resolve().parents[2]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 from automap import melody as M  # noqa: E402  （頭は標準の部品だけ）
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+import optout as OPT  # noqa: E402  （作者の断りの印の形・標準の部品だけ）
 
 DIST_VERSION = 1   # 配布の形の版（入れ方・形を変えたら上げる・info.dist.version）
 MAX_CHAIN = 8      # 配る表のつながりを切った長さ（melody_full.py --max-chain・2026-11-28 利用者が決めた・docs/方針.md 6.46）
@@ -47,7 +51,7 @@ PAGE = 16384   # ページの大きさ（4096 より問い合わせが速い・6
 KEY_DICTS = ('ioi', 'hands', 'mask', 'dseq')   # 字で引く辞書（読む側の WHERE の列＝字の索引を付ける・両手は BOX_HANDS の時）
 INDEXES = (('shapes_v', 'mask'), ('shapes_o', 'omask'), ('shapes_d', 'dseq'))   # melody.FULL_CUES の索引の名前と鍵の列（名前は読む側が確かめる）
 INFO_KEYS = {'version', 'kind', 'songs', 'places', 'rows', 'max_move', 'bpm_band', 'built_at', 'lv', 'pn_bins', 'min_placed', 'max_chain', 'chain',
-             'full_ver', 'consts', 'index', 'cue_rows', 'lv_rows', 'dist'}   # 配る表の info の項目（melody_full.write_shapes・reindex が書く物＋dist）
+             'full_ver', 'consts', 'index', 'cue_rows', 'lv_rows', 'dist', 'optout'}   # 配る表の info の項目（melody_full.write_shapes・reindex が書く物＋dist）
 _INT = r'-?\d{1,3}'
 FORMATS = {   # 列の字の決まった形（json.dumps の字・melody_full.py が書く形）
     'ioi': re.compile(r'\[\d{1,3}(, \d{1,3}){0,7}\]'),
@@ -219,7 +223,10 @@ def problems(path, max_chain=MAX_CHAIN, deep=True):
         if extra:
             out.append(f'info に決まった物の外の項目がある: {sorted(extra)}')
         for k, v in info.items():   # 見出しの値は数・決まった字だけ（曲・作者・場所の字を入れない）
-            if k not in ('kind', 'built_at', 'dist', 'consts') and not _plain_nums(v):
+            if k == 'optout':   # 作者の断りの記録の指紋と数（melody_full.py の --optout・tools/library_build/optout.py）
+                if not OPT.stamp_ok(v):
+                    out.append('info の optout が決まった形（指紋と数）でない')
+            elif k not in ('kind', 'built_at', 'dist', 'consts') and not _plain_nums(v):
                 out.append(f'info の {k} に数の外の値がある')
         dist = info.get('dist') or {}
         if not (isinstance(info.get('built_at'), str) and DATE.fullmatch(info['built_at'])) or not (

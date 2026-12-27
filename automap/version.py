@@ -22,10 +22,25 @@
   tools/dist/build_embed.py の --version（確かめ用）は配布物の中のこのファイルの VERSION の行を書き換える＝その行の形（行の頭の VERSION ＝ 引用符で囲んだ版）を変えない。
 """
 
-VERSION = 'v2.1.0'
+VERSION = 'v2.1.1'
 
 CHANGES = [
-    ('v2.1.0', [   # 作っている途中（公開する時までに、利用者に関係する直しを 1 行ずつ・2026-12-14 に v2.0.1 から上げた）
+    ('v2.1.1', [   # 作っている途中（公開する時までに、利用者に関係する直しを 1 行ずつ）
+        ('曲の終わりの、無音・小さな音・もうノーツの無い所を切れるようにしました（下の帯「全体」の左の「✂ 終わりを詰める」）。音が小さくなった所・'
+         '最後のノーツの後・手で決めた所から選べ、フェードアウトを付けて試聴できます。再生と Beat Saber に書き出す曲が短くなり、元の音源のファイルは'
+         '変えません（いつでも元の長さに戻せます）。NLM の「終わりを詰める」と同じ形なので、どちらで詰めても、もう片方でも詰めて見えます',
+         'You can now cut the silence, the quiet sound or the part with no more notes off the end of a song (“✂ Trim song end”, to the left of the '
+         '“Overview” at the bottom of the timeline). Choose where it gets quiet, a time after the last note, or a point set by hand, add a fade-out, and hear '
+         'it before you decide. Playback and the song exported to Beat Saber become shorter; the original audio file is not changed, and you can restore '
+         'the original length at any time. It is stored the same way as “Trim song end” in NLM, so a trim made in one app also shows in the other'),
+        ('画面の言語に中国語（简体中文・繁體中文）を足しました（訳: Akiraoo さん）。新しく増えた文など、まだ訳の無い所は英語で出ます',
+         'Added Chinese (Simplified and Traditional) to the display languages (translated by Akiraoo). Texts not translated yet are shown in English'),
+        ('型の元にするランク譜面を少し見直しました（約 3%）。今ある曲も、次の作り直しで譜面が少し変わることがあります',
+         'Adjusted the ranked maps used as pattern sources a little (about 3%). Existing songs may change slightly the next time you regenerate them'),
+        ('同梱の Python（3.14.11）と部品を、安全の直しを含む新しい版にしました。使い方と譜面の作り方は変わりません',
+         'Updated the bundled Python (3.14.11) and components to newer versions that include security fixes. Nothing changes in how you use the app or in how maps are made'),
+    ]),
+    ('v2.1.0', [   # 2026-12-15 に公開した（重ねた歌・手ごとの最初のノーツ・部品を NLM と共通で使う準備）
         ('声を重ねて歌う所（ハモり・重ね録り・合唱のサビなど）でも、歌に合わせてノーツを置くようにしました（前は歌を拾えず、ドラムの拍に'
          '置いていました）。リズムをそろえる時も、はっきりした歌のノーツを消しません。今ある曲も次の作り直しで譜面が変わり、ノーツが増えて'
          '難しくなる曲があります',

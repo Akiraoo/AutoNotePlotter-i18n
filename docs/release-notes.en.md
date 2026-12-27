@@ -3,6 +3,33 @@
 English translation of [リリースノート.md](リリースノート.md) (the Japanese release notes). If they differ, the Japanese text is the
 original.
 
+## v2.1.1
+
+You can now trim the silence off the end of a song, and Chinese has been added to the display languages. From v2.1.0 you can update
+directly from the app's “Update” window (your work folder, settings and stem separation component are kept).
+
+### What changed
+
+- You can now cut the silence, the quiet sound or the part with no more notes off the end of a song. Click “✂ Trim song end”, to the left of
+  the “Overview” at the bottom of the timeline, and choose where it gets quiet, a time after the last note, or a point set by hand. You can
+  add a fade-out and hear it before you decide. Playback and the song exported to Beat Saber become shorter. The original audio file is not
+  changed, and you can restore the original length at any time. See [chapter 4 of the tutorial](tutorial.en.md#trim-the-end-of-the-song).
+- The trim is stored the same way as “Trim song end” in NLM (from v3.0.0-oz), so a trim made in one app also shows in the other.
+- Added Chinese (Simplified and Traditional) to the display languages (translated by [Akiraoo](https://github.com/Akiraoo)). Choose it in
+  “Setup” → “6. Language”. New texts that are not translated yet are shown in English, and some texts, such as the report after
+  regenerating, are in Japanese.
+- Adjusted the ranked maps used as pattern sources a little (about 3%).
+- Updated the bundled Python and components to newer versions that include security fixes. Nothing changes in how you use the app.
+
+### Good to know when updating
+
+- Songs you made before may also change slightly the next time you regenerate them. The map from before regenerating stays in the history,
+  so you can always go back.
+- The ends of your existing songs are not cut automatically. Open the song you want to trim and use the button.
+- NLM supports sharing the component that splits songs into four parts from v3.0.0-oz, so the two apps can now use one copy together (ANP
+  from v2.1.0).
+- If you are updating from v1.x, please also read “If you have been using an earlier version” under v2.0.0 below.
+
 ## v2.1.0
 
 Notes now follow the vocals even where voices are layered, such as in choruses. ANP's side is now ready for sharing

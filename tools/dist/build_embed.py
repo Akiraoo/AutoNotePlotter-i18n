@@ -50,9 +50,10 @@ NAME = 'AutoNotePlotter'      # Auto Note Plotter（ANP・2026-11-03 に決め�
 EXE = NAME + '.exe'
 PY_URL = 'https://www.python.org/ftp/python/{v}/python-{v}-embed-amd64.zip'
 # 埋め込み用の Python の指紋（初めて取った時に出る値を python.org の公開の値と確かめてから入れる）
-PY_VERSION = '3.14.10'   # 配布物に入れる Python（2026-10-25・3.14.8〜3.14.10 は SSL・zipfile・tarfile・urllib の脆弱性を直した版）。
+PY_VERSION = '3.14.11'   # 配布物に入れる Python（2026-12-08・tarfile・http.cookies・expat 等の脆弱性を直した版）。
 # 版を上げる時: python.org の最新の 3.14.x を確かめ、そのページの Windows embeddable package (64-bit) の SHA-256 を下に足す（ダウンロードして同じか確かめてから）
-PY_SHA256 = {'3.14.10': '90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159'}   # python.org の公開の値（2026-11-03 に確かめた）
+PY_SHA256 = {'3.14.11': '52b9775fe08eb7344068fb2ea161482cd78fdccbbe921603271cd60aaaec5964',   # python.org の公開の値（2026-12-27 に確かめた）
+             '3.14.10': '90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159'}   # python.org の公開の値（2026-11-03 に確かめた）
 CSC = Path(os.environ.get('WINDIR', r'C:\Windows')) / 'Microsoft.NET' / 'Framework64' / 'v4.0.30319' / 'csc.exe'
 SRC_DIRS = ('app', 'automap', 'tools', 'lang')   # lang/＝同梱の訳（docs/開発メモ/多言語.md・app/update.py の REPLACE_ITEMS にも）
 SKIP = {'__pycache__', '.pytest_cache', 'config.local.json', 'lang.local'}   # lang.local＝開発の PC の利用者の言語パック（git の管理外）

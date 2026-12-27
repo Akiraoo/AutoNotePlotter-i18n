@@ -781,7 +781,7 @@ def derived_old(p, proj=None, w=None):
         if d == base or k not in proj.get('difficulties', {}) or not rp.exists() or not nlmf.clip_notes(proj, k, include_muted=True):
             continue
         mk = make_mark.of_report(_read(rp))
-        if mk != base_mark:
+        if make_mark.changed(mk, base_mark):   # 手本の箱の表を作り直しただけの違いは同じ作り方
             out.append({'diff': d, 'text': diffs.TEXT[d], 'was': make_short(mk)})
     return {'diffs': out, 'base': make_short(base_mark), 'base_diff': base} if out else None
 

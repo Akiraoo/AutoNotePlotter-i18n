@@ -37,7 +37,7 @@ the [release notes](docs/release-notes.en.md).
 - **Export to Beat Saber**: export directly to Beat Saber's song folder, together with the song information, cover and playlist.
 - **Fix things while watching your replays**: watch BeatLeader replays inside the app, at the same playback position as the map.
 - **Finish in NLM**: clips you touch up in NLM are kept when you regenerate in the app.
-- **Choose the screen language**: Japanese and English are included. When you first open the app, the language follows the Windows
+- **Choose the screen language**: Japanese, English and Chinese (Simplified and Traditional) are included. When you first open the app, the language follows the Windows
   display language (Japanese on a Japanese Windows, English otherwise), and you can switch it in “Setup” → “6. Language”. Installing a
   language pack made by a translator (a single JSON file) makes other languages available as well (see
   [Making a language pack](docs/language-packs.en.md)). Some texts, such as the report after regenerating, are still in Japanese.
@@ -57,6 +57,18 @@ maps on BeatLeader and ScoreSaber. This is not an official tool of BeatLeader, S
 Exported maps carry a mark showing they were made with this app (`_customData._editors` in Info.dat). When uploading to BeatSaver,
 please declare it according to BeatSaver's rules ([Content Policy](https://beatsaver.com/policy/tos)) (on the upload page, choose
 “BeatSage or another AI mapping tool was used to create this map”).
+
+## For mappers whose maps are used as pattern sources
+
+- The pattern tables shipped with the app contain only counts of short movements (2–8 swings) found in ranked maps, and short sequences
+  from places with a similar musical flow. The sequences are cut so that no map can be rebuilt from them. No map files, song titles or
+  mapper names are distributed.
+- Maps by mappers whose BeatSaver profiles refuse or oppose the use of their maps for AI (or similar uses) are excluded from the pattern
+  sources. This is checked again before every release.
+- If you would like your maps removed from the pattern sources, please tell us in a
+  [GitHub Issue](https://github.com/Oz-Co-two/AutoNotePlotter/issues) if you can. Public replies or mentions on X
+  ([@OzCotwo](https://x.com/OzCotwo)) are also accepted, but they may be missed. Once we hear from you, your maps will be removed
+  from the next version (versions already released keep them).
 
 ## Download
 

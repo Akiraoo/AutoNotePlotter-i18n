@@ -4,7 +4,7 @@
 
 This tutorial walks you through Auto Note Plotter (ANP) step by step: import a song, decide a policy (intent), regenerate the map,
 export it so you can play it in Beat Saber, and fix it while watching your replays.
-The text and pictures match v2.0.0. If you updated from v1.x, also read
+The text matches v2.1.1 (some pictures are from earlier versions, so version numbers and ★ values may differ). If you updated from v1.x, also read
 [“The first regeneration after updating” in chapter 12](#the-first-regeneration-after-updating).
 
 > **About the pictures**
@@ -159,7 +159,7 @@ When everything has a ✓, click “Start” (⑦ in the picture below).
 | No. | Name | What it is for |
 |---|---|---|
 | ① | Top bar | Buttons to choose, import, regenerate and export songs, and more (table below) |
-| ② | Timeline | Tracks along the song's time: sections, song structure, intent, the density line, the generated map and more. The “Overview” track at the bottom is a map of the whole song |
+| ② | Timeline | Tracks along the song's time: sections, song structure, intent, the density line, the generated map and more. The “Overview” track at the bottom is a map of the whole song; “✂ Trim song end” to its left cuts off the end of the song ([chapter 4](#trim-the-end-of-the-song)) |
 | ③ | Right panel | Instructions for the selected section ([chapter 5](#5-intent-set-a-policy-for-each-section)) |
 | ④ | 3D view | The generated map plays here, looking much like Beat Saber. Playback and sound controls are at the top, view settings at the top left, and the ★ and the output file name at the top right (“The 3D view” below) |
 | ⑤ | Instructions / Replays | The list of instructions added to sections. ▶ plays that section, and “Edit” and “Delete” change it. Switch the header to “Replays” to watch your replays in sync with the map ([chapter 10](#10-watch-your-replays)) |
@@ -343,6 +343,23 @@ When it finishes, the new map opens.
   (awkward wrist angles and body twists), **Acc** = how hard it is to get accuracy. In a narrow window they wrap below the ★.
 - Changing the NJS in the 3D view settings does not change the map (only how it looks). To use it for the map, turn on “Use for the
   map” ([chapter 8](#njs-and-jump-distance)).
+
+### Trim the end of the song
+
+If silence or quiet sound goes on for a long time after the last note, you can cut it off. Click “✂ Trim song end”, to the left of
+“Overview” at the bottom of the timeline, to open a window with the waveform of the end of the song.
+
+- You can choose where to cut in three ways (the yellow line on the waveform is the cut). **Where it gets quiet** = where only quiet sound is
+  left compared with the loud parts of the song. **After the last note** = the number of seconds you choose after the last note in any
+  difficulty. **Set by hand** = drag the line, or type a time (e.g. 3:05.2).
+- **Fade-out** gradually lowers the volume up to the cut (0–5 seconds). “▶ Hear the end” (Space) lets you listen before you decide.
+- Click “Trim” to shorten playback here and the song exported to Beat Saber. The timeline after the cut gets darker, and the button
+  changes to “✓ End trimmed”. The original audio file is not changed.
+- Click the button again to change the cut or to “Restore original length”. You can't cut earlier than 2 seconds after the last note.
+- When you regenerate a trimmed song, no new notes are placed later than 2 seconds before the cut (parts you edited in NLM and clips
+  with 「固定」 or #keep stay).
+- It is stored the same way as “Trim song end” in NLM, so a trim made in one app also shows in the other. If you moved the Music
+  segments of the song in NLM, trim it in NLM.
 
 ---
 
@@ -1044,15 +1061,15 @@ Choose the screen language in “6. Language” at the bottom of the setup windo
 
 | No. | What it shows / what it does |
 |---|---|
-| ① | Screen language (“Automatic (Windows display language: …)”, 日本語, English, and installed languages). The screen reloads when you choose |
+| ① | Screen language (“Automatic (Windows display language: …)”, 日本語, English, 简体中文, 繁體中文, and installed languages). The screen reloads when you choose |
 | ② | Current language |
 | ③ | List of languages (Language, File, Translated / all, Author, Location) |
 | ④ | Install language pack… |
 | ⑤ | Open pack folder |
 | ⑥ | Export template |
 
-- “Automatic” follows the Windows display language (Japanese if Windows is in Japanese, English otherwise). The app includes Japanese
-  and English.
+- “Automatic” follows the Windows display language (Japanese if Windows is in Japanese, English otherwise). The app includes Japanese,
+  English and Chinese (Simplified and Traditional).
 - For other languages, install a language pack made by a translator (a single JSON file, e.g. `ko.json`) with ④, and you can choose
   it. After installing, the app asks whether to switch to that language.
 - Untranslated texts are shown in English. The “Translated / all” column of the list shows how much is translated.

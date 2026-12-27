@@ -143,40 +143,40 @@ Windows の配布物に入れる Python の部品です。版は `requirements.t
 
 | 部品 | 版 | ライセンス | 備考 |
 |---|---|---|---|
-| Python（CPython） | 3.14.10 | PSF-2.0 | https://www.python.org/ ・組み込みの OpenSSL（Apache-2.0）・libffi（MIT）・zlib・expat・bzip2・libmpdec・SQLite（public domain）ほか。Microsoft Visual C++ ランタイムの DLL を含む。ふつうの Python には Tcl/Tk（tkinter・BSD 型）も入る（埋め込み用の Python には入っていない）。ライセンスの本文は Python の `LICENSE.txt`（https://docs.python.org/3.14/license.html ） |
+| Python（CPython） | 3.14.11 | PSF-2.0 | https://www.python.org/ ・組み込みの OpenSSL（Apache-2.0）・libffi（MIT）・zlib・expat・bzip2・libmpdec・SQLite（public domain）ほか。Microsoft Visual C++ ランタイムの DLL を含む。ふつうの Python には Tcl/Tk（tkinter・BSD 型）も入る（埋め込み用の Python には入っていない）。ライセンスの本文は Python の `LICENSE.txt`（https://docs.python.org/3.14/license.html ） |
 
 ### 3.2 本体（`requirements.txt`）
 
 | 部品 | 版 | ライセンス | 何に使う |
 |---|---|---|---|
-| numpy | 2.5.4 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | 計算全般。`numpy.libs` に OpenBLAS（BSD-3-Clause）・LAPACK（BSD-3-Clause）・GCC runtime library（GPL-3.0-or-later WITH GCC-exception-3.1）・MSVC ランタイムを含む |
+| numpy | 2.5.5 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | 計算全般。`numpy.libs` に OpenBLAS（BSD-3-Clause）・LAPACK（BSD-3-Clause）・GCC runtime library（GPL-3.0-or-later WITH GCC-exception-3.1）・MSVC ランタイムを含む |
 | scipy | 1.18.1 | BSD-3-Clause | 信号処理・統計。`scipy.libs` に OpenBLAS（同上）。Qhull 等の同梱物は各フォルダのライセンスのファイル |
 | soundfile | 0.14.0 | BSD-3-Clause | 音源の読み書き。**libsndfile 1.2.2（LGPL-2.1-or-later）の DLL** と、それに組み込まれた libogg・libvorbis・FLAC・Opus（BSD 型）・mpg123（LGPL-2.1）・LAME（LGPL）ほかを含む（`licensing/license_notes.md`） |
 | cffi | 2.1.1 | MIT-0 | soundfile が使う |
-| pycparser | 3.11 | BSD-3-Clause | cffi が使う |
-| librosa | 1.0.0 | ISC | 曲の解析・歌の高さ |
-| scikit-learn | 1.9.1 | BSD-3-Clause | 曲の解析（構成） |
-| threadpoolctl | 3.7.0 | BSD-3-Clause | 曲の解析のスレッドの数 |
+| pycparser | 3.12 | BSD-3-Clause | cffi が使う |
+| librosa | 1.0.1 | ISC | 曲の解析・歌の高さ |
+| scikit-learn | 1.10.0 | BSD-3-Clause | 曲の解析（構成） |
+| threadpoolctl | 3.8.0 | BSD-3-Clause | 曲の解析のスレッドの数 |
 | joblib | 1.6.0 | BSD-3-Clause | scikit-learn が使う |
-| cloudpickle | 3.1.2 | BSD-3-Clause | joblib が使う |
-| narwhals | 2.27.1 | MIT | scikit-learn が使う |
+| cloudpickle | 3.1.3 | BSD-3-Clause | joblib が使う |
+| narwhals | 2.31.0 | MIT | scikit-learn が使う |
 | numba | 0.68.1 | BSD-2-Clause | librosa が使う（同梱物は `LICENSES.third-party`） |
 | llvmlite | 0.50.0 | BSD-2-Clause AND Apache-2.0 WITH LLVM-exception | numba が使う（LLVM を含む・`LICENSE.thirdparty`） |
-| soxr | 1.1.0 | **LGPL-2.1-or-later** | librosa が使う（libsoxr（LGPL-2.1-or-later）・PFFFT（BSD 型）を含む） |
+| soxr | 1.2.0 | **LGPL-2.1-or-later** | librosa が使う（libsoxr（LGPL-2.1-or-later）・PFFFT（BSD 型）を含む） |
 | lazy-loader | 0.6 | BSD-3-Clause | librosa が使う |
-| decorator | 5.3.1 | BSD-2-Clause | librosa が使う |
+| decorator | 5.3.2 | BSD-2-Clause | librosa が使う |
 | msgpack | 1.2.4 | Apache-2.0 | librosa が使う |
 | pooch | 1.9.0 | BSD-3-Clause | librosa が使う |
-| platformdirs | 4.13.5 | MIT | pooch が使う |
-| packaging | 26.3 | Apache-2.0 OR BSD-2-Clause | pooch が使う |
+| platformdirs | 4.14.10 | MIT | pooch が使う |
+| packaging | 26.4 | Apache-2.0 OR BSD-2-Clause | pooch が使う |
 | requests | 2.34.2 | Apache-2.0 | pooch が使う（NOTICE あり） |
-| urllib3 | 2.8.0 | MIT | requests が使う |
-| idna | 3.20 | BSD-3-Clause | requests が使う |
-| charset-normalizer | 3.5.2 | MIT | requests が使う |
-| certifi | 2026.10.23 | MPL-2.0 | requests が使う |
+| urllib3 | 2.8.1 | MIT | requests が使う |
+| idna | 3.22 | BSD-3-Clause | requests が使う |
+| charset-normalizer | 3.5.3 | MIT | requests が使う |
+| certifi | 2026.11.20 | MPL-2.0 | requests が使う |
 | typing_extensions | 4.16.0 | PSF-2.0 | soundfile・librosa が使う |
 | pywebview | 6.2.1 | BSD-3-Clause | 窓のアプリ（`app/desktop.py`）。付属の JavaScript に domJSON（MIT）・Native Promise Only（MIT）・Symbol-ES6（MIT）。`webview/lib/` に Microsoft WebView2 SDK の DLL（Microsoft.Web.WebView2.Core・WinForms・WebView2Loader＝Microsoft の BSD-3-Clause 型のライセンス）と WebBrowserInterop の DLL |
-| bottle | 0.13.4 | MIT | pywebview が使う |
+| bottle | 0.13.5 | MIT | pywebview が使う |
 | proxy_tools | 0.1.0 | MIT | pywebview が使う |
 | pythonnet | 3.2.1 | MIT | pywebview が使う（Python.Runtime.dll） |
 | clr_loader | 0.3.1 | MIT | pythonnet が使う（ClrLoader.dll） |

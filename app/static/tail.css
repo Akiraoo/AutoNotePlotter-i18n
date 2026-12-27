@@ -1,0 +1,41 @@
+/* License: GPLv3 + additional terms under section 7 - see LICENSE and ADDITIONAL_TERMS.md */
+/* 曲の終わりを詰める（js/tail.js・docs/アプリ仕様.md 28 節）: 下の帯「全体」の左のボタンと、押した時の窓。窓の枠は app.css の .modal・.dlg・
+   色は :root（--cut＝切る所の線）。並びは NLM の css/song-tail.css（ef9f13c）の写し */
+
+/* ボタン: 見出しの列（幅 132px × 表示の大きさ＝timeline.js の GUT）の「全体」の字の下。canvas に描いた「量のライン」の「全部消す」（lineClearRect・
+   drawLineClear）と同じ大きさ・同じ見た目＝左 10・幅 112・高さ 22・字 11（どれも × --u） */
+#ovwBox{position:relative;flex:none}
+#tailBtn{position:absolute;left:calc(10px * var(--u));top:calc(21px * var(--u));width:calc(112px * var(--u));height:calc(22px * var(--u));padding:0 calc(3px * var(--u));
+  font-size:calc(11px * var(--u));line-height:1;border-radius:calc(5px * var(--u));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tailBtn.trimmed{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-text);font-weight:700}   /* 詰めてある間 */
+#tailBtn.trimmed:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 35%,var(--panel))}
+
+/* 窓: 注意の文が増えても波形・つまみが動かないように、上の端をそろえる */
+.modal.tail{align-items:flex-start;padding-top:min(9vh,6rem)}
+.tailDlg{width:min(54rem,94vw);max-height:86vh}
+.tailBody{overflow:auto;padding:.7rem 1.1rem 1rem}
+.tailWave{display:block;width:100%;height:10.5rem;margin:.6rem 0;border:1px solid var(--outline);border-radius:.45rem;cursor:ew-resize;touch-action:none}
+.tailOpts{display:flex;flex-direction:column;gap:.35rem;margin-bottom:.35rem}
+.tailOpt,.tailFade{display:grid;grid-template-columns:14.5rem 1fr 9rem;align-items:center;gap:.8rem;min-height:2.5rem;padding:.2rem .8rem;background:var(--panel2);border:1px solid var(--outline);border-radius:.55rem}
+.tailOpt.on{border-color:var(--cut);background:color-mix(in srgb,var(--cut) 9%,var(--panel2))}
+.tailOpt.dis{opacity:.5}
+.tailPick{display:flex;align-items:center;gap:.55rem;cursor:pointer}
+.tailFade .tailPick{padding-left:1.65rem;cursor:default}
+.tailPick input{margin:0;flex:none;accent-color:var(--cut)}
+.tailCtl{display:flex;align-items:center;gap:.7rem;min-width:0}
+.tailCtl input[type=range]{flex:1;min-width:0;width:auto;margin:0;accent-color:var(--cut)}
+.tailVal{flex:0 0 4.8rem;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tailAt{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--textdim)}
+.tailOpt.on .tailAt{color:var(--cut)}
+input[type=text].tailSec{flex:none;width:6rem;text-align:right;font-variant-numeric:tabular-nums}
+input[type=text].tailSec.bad{border-color:var(--red)}
+.tailHint{color:var(--textmute);font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tailAud{padding:.25rem 0;white-space:nowrap}
+.tailAud.on{background:color-mix(in srgb,var(--red) 28%,var(--panel));border-color:var(--red);color:var(--text);font-weight:400}
+.tailLen{margin:.8rem .1rem 0;font-weight:700;font-size:1.08rem;color:var(--textdim);font-variant-numeric:tabular-nums}
+.tailLen.cut{color:var(--accent-text)}
+.tailWarns{margin:.35rem .1rem 0;font-size:.92rem;color:var(--accent2)}
+.tailWarn.info{color:var(--textdim)}
+.tailWarn.bad{color:var(--red);font-weight:700}
+.tailBtns{display:flex;justify-content:flex-end;gap:.6rem;margin-top:1rem}
+.tailRestore{margin-right:auto}

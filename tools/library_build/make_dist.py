@@ -13,6 +13,9 @@
 - 曲名・アーティスト・作者・譜面の hash／key・フォルダ・BeatSaver の評価は入れない（年・★・BPM・難易度ごとの数字は残す）。
   作者で絞る（mappers・exclude_mappers）は配布用では効かない。
 - 型（2〜8 振りの短い動き）は 1 曲にしか出ない物も全部入れる（利用者）。
+- 作者が断っている譜面は入れない（2026-12-21 利用者・tools/library_build/optout.py）: 設定の library_optout の判断の記録で外す人・譜面
+  （共作は譜面ごと）。info の optout に記録の指紋と数（名前・番号は入れない）。設定が無ければ除外なし＝前と同じ答え。
+  --optout <記録のフォルダ> で渡す・--no-optout で外さない（比べ用＝公開には使えない＝checkset.py release が止める）。
 """
 import argparse
 import json
@@ -25,6 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C  # noqa: E402
+import optout as OPT  # noqa: E402
 from automap import library_db as DB  # noqa: E402
 from automap import section_check as SC  # noqa: E402
 
@@ -77,9 +81,10 @@ def _ss(src):
     return DB._has_col(src, 'diffs', 'ss_ranked')
 
 
-def pick_maps(src):
+def pick_maps(src, exclude=None):
     """配布用に入れる譜面の id: BeatLeader か ScoreSaber（印があれば・2026-11-16 利用者「全部入れる」）のランクの難易度があり、ランクの
-    絞り込み（sources=['ranked']）で選ばれ得る物（同じ版は並びの早い1つ）"""
+    絞り込み（sources=['ranked']）で選ばれ得る物（同じ版は並びの早い1つ）。exclude＝外す譜面の id（作者の断り＝自分の書き出し own と同じ扱い：
+    同じ版の別の写しにも替えない）"""
     ssc = 'COALESCE(d.ss_ranked, 0)' if _ss(src) else '0'
     rows = src.execute(f'SELECT d.map_id, d.bl_ranked OR {ssc}, m.hash, m.ord, m.v4, m.err, m.bpm, m.own FROM diffs d JOIN maps m ON m.id = d.map_id '
                        'WHERE d.characteristic = ?', ('Standard',)).fetchall()
@@ -88,10 +93,25 @@ def pick_maps(src):
         if r[2]:
             first.setdefault(r[2], r[0])
     return sorted({mid for mid, blr, h, _, v4, err, bpm, own in rows
-                   if blr and h and first.get(h) == mid and not v4 and not err and bpm and bpm > 0 and not own})
+                   if blr and h and first.get(h) == mid and not v4 and not err and bpm and bpm > 0 and not own and mid not in (exclude or ())})
 
 
-def make(src_path, out_path, log=print):
+def excluded(src, applied, ids=None):
+    """作者の断りで外す譜面（配布用に入り得る譜面＝pick_maps の中）→ {id: 外す訳}（applied＝optout.load の答え・None なら空）"""
+    if applied is None:
+        return {}
+    ids = pick_maps(src) if ids is None else ids
+    out = {}
+    for ch in _chunks(ids):
+        for mid, key, la in src.execute(f'SELECT id, key, level_author FROM maps WHERE id IN ({",".join("?" * len(ch))})', ch):
+            why = applied.why(key, la)
+            if why:
+                out[mid] = why
+    return out
+
+
+def make(src_path, out_path, log=print, optout=None):
+    """optout＝作者の断り（optout.load の答え・None＝外さない＝前と同じ答え）"""
     t0 = time.time()
     src = DB.open_db(src_path)
     tables = {r[0] for r in src.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
@@ -106,6 +126,12 @@ def make(src_path, out_path, log=print):
     dst = sqlite3.connect(tmp)
     dst.executescript(TABLES)
     maps = pick_maps(src)
+    ex = excluded(src, optout, maps)
+    if optout is not None:
+        maps = pick_maps(src, exclude=ex)
+        nm = optout.no_meta(r[0] for r in src.execute(f'SELECT key FROM maps WHERE id IN ({",".join(map(str, maps))})')) if maps else []
+        log(f'作者の断りで外す譜面: {len(ex)}（{"・".join(f"{k} {v}" for k, v in sorted(_count(ex.values()).items()))}）'
+            + (f'・BeatSaver の情報が無い譜面 {len(nm)}（作者の欄でだけ見た）' if nm else ''))
     ss = _ss(src)
     mss = 'ss_ranked' if ss else '0'
     for ch in _chunks(maps):
@@ -168,6 +194,8 @@ def make(src_path, out_path, log=print):
     info.update(ref_beats=SC.REF_BEATS, maps=len(maps), diffs=len(ranked),
                 patterns=dict(dst.execute('SELECT kind, COUNT(*) FROM patterns GROUP BY kind').fetchall()),
                 dist={'version': DIST_VERSION, 'made_at': C.now(), 'occurrences': n_occ, 'once': n_once})
+    if optout is not None:
+        info['optout'] = optout.rules.stamp(len(ex))
     dst.executemany('INSERT INTO info VALUES (?,?)', [(k, json.dumps(v, ensure_ascii=False)) for k, v in info.items()])
     dst.commit()
     dst.execute('ANALYZE')
@@ -182,6 +210,13 @@ def make(src_path, out_path, log=print):
     return info
 
 
+def _count(xs):
+    out = {}
+    for x in xs:
+        out[x] = out.get(x, 0) + 1
+    return out
+
+
 def _plain(v):
     """比べるための形（numpy の配列 → list）"""
     if isinstance(v, dict):
@@ -193,8 +228,26 @@ def _plain(v):
     return v
 
 
-def check(src_path, out_path, filters=None, index_filters=None, log=print):
-    """元と配布用で、書き出す型・打ち方の数字・区間の点検の数が同じか → 違った所の一覧（空なら同じ）"""
+def check(src_path, out_path, filters=None, index_filters=None, log=print, exclude=None):
+    """元と配布用で、書き出す型・打ち方の数字・区間の点検の数が同じか → 違った所の一覧（空なら同じ）。exclude＝作者の断りで外した譜面の id
+    （元の写しでその譜面を自分の書き出し＝own と同じ印にして比べる＝外した物の外が同じ答えか）"""
+    if exclude:
+        tmp = Path(out_path).with_name(Path(out_path).name + '.check-src.tmp')
+        tmp.unlink(missing_ok=True)
+        s = sqlite3.connect(f'file:{Path(src_path).as_posix()}?mode=ro', uri=True)
+        d = sqlite3.connect(tmp)
+        try:
+            s.backup(d)
+            for ch in _chunks(sorted(exclude)):
+                d.execute(f'UPDATE maps SET own = 1 WHERE id IN ({",".join("?" * len(ch))})', ch)
+            d.commit()
+        finally:
+            d.close()
+            s.close()
+        try:
+            return check(tmp, out_path, filters, index_filters, log)
+        finally:
+            tmp.unlink(missing_ok=True)
     bad = []
     for f in filters or CHECK_FILTERS:
         a, b = DB.export_themes(f, db=src_path), DB.export_themes(f, db=out_path)
@@ -222,14 +275,22 @@ def main():
     ap.add_argument('--db', help='元のデータベース（省略は設定の library_db）')
     ap.add_argument('--out', help='配布用のライブラリ（省略は元と同じフォルダの library-dist.sqlite）')
     ap.add_argument('--no-check', action='store_true', help='元と同じ答えになるかを確かめない')
+    ap.add_argument('--optout', help='作者の断りの記録のフォルダ（省略は設定の library_optout・無ければ外さない）')
+    ap.add_argument('--no-optout', action='store_true', help='作者の断りで外さない（比べ用・公開には使えない）')
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding='utf-8')
     src = C.db_path(a.db)
     out = Path(a.out) if a.out else src.parent / 'library-dist.sqlite'
-    make(src, out)
+    applied = None if a.no_optout else OPT.load(C.config(), a.optout)
+    make(src, out, optout=applied)
     if not a.no_check:
-        print('元と同じ答えになるかを確かめる:')
-        bad = check(src, out)
+        print('元と同じ答えになるかを確かめる' + ('（作者の断りで外した譜面は元でも外して比べる）' if applied else '') + ':')
+        con = DB.open_db(src)
+        try:
+            ex = excluded(con, applied)
+        finally:
+            con.close()
+        bad = check(src, out, exclude=set(ex))
         if bad:
             print('違った:\n' + '\n'.join('  ' + b for b in bad))
             raise SystemExit(1)

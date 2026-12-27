@@ -253,6 +253,40 @@ def test_dist_same_answers_without_maps(lib, tmp_path):
     assert not {'own_maps', 'own_read', 'own_by'} & set(info)                 # 自分の書き出しの一覧（フォルダ名）も入れない
 
 
+def test_dist_optout(lib, tmp_path):
+    """作者の断り（tools/library_build/optout.py・2026-12-21）: 外す人の譜面（共作は譜面ごと・作者の欄の別名も）を配布用に入れない・
+    元でも同じ譜面を外して比べると同じ答え・info には指紋と数だけ・外さない時は印が無い（前と同じ）。名前・番号は作り物"""
+    import make_dist
+    import optout as OPT
+    src = _ranked(lib) / 'library.sqlite'
+    md = tmp_path / 'meta'
+    md.mkdir()
+    for k, up, col, la in (('a1', (101, 'Alice'), [], 'Alice'), ('b2', (102, 'Bob'), [(109, 'Zed')], 'Bob & Zed'), ('k9', (103, 'Kim'), [], 'Kim')):
+        C.write_json(md / f'{k}.json', {'uploader': {'id': up[0], 'name': up[1]}, 'collaborators': [{'id': i, 'name': n} for i, n in col],
+                                         'metadata': {'levelAuthorName': la}})
+    ap = OPT.Applied(OPT.Rules({'authors': {'109': {'name': 'Zed', 'decision': 'exclude'}, '101': {'name': 'Alice', 'decision': 'keep'}}}), md)
+    con = L.open_db(src)
+    try:
+        ex = make_dist.excluded(con, ap)
+        assert make_dist.excluded(con, None) == {}
+        ex2 = make_dist.excluded(con, OPT.Applied(OPT.Rules({'authors': {'999': {'name': 'Nobody', 'aliases': ['KIM'], 'decision': 'exclude'}},
+                                                             'maps': {'A1': {'decision': 'exclude'}}}), md))
+    finally:
+        con.close()
+    assert list(ex.values()) == ['共作者'] and sorted(ex2.values()) == ['作者の欄', '譜面']      # 共作は譜面ごと・別名・譜面ごとの決まり
+    out = tmp_path / 'dist.sqlite'
+    q = lambda *a: None   # noqa: E731
+    info = make_dist.make(src, out, log=q, optout=ap)
+    fs = [{'sources': ['ranked']}, {'sources': ['ranked'], 'years': [2020, 2026]}, {'sources': ['ranked'], 'diffs': ['Expert'], 'hard': 'ふつう'}]
+    assert make_dist.check(src, out, fs, fs[:2], log=q, exclude=set(ex)) == []
+    assert make_dist.check(src, out, fs[:1], [], log=q) != []                     # 元で外さずに比べると違う（外した分）
+    assert L.export_themes({'sources': ['ranked']}, db=out)['songs'] == 2 and info['maps'] == 2
+    assert info['optout'] == ap.rules.stamp(1) and OPT.stamp_of(out) == info['optout'] and OPT.stamp_ok(info['optout'])
+    assert not list(tmp_path.glob('*.check-src.tmp'))                            # 比べの写しは消す
+    plain = tmp_path / 'plain.sqlite'
+    assert 'optout' not in make_dist.make(src, plain, log=q) and OPT.stamp_of(plain) is None
+
+
 # ---- 自分（アプリ・NLM）で書き出した手元の譜面の見分け（2026-11-09） ----
 
 def _mark(folder, ver='0.2.0', last=None):

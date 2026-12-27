@@ -59,7 +59,7 @@ import time
 from pathlib import Path
 
 from automap.i18n import T   # 画面に出る文（作り直しの止まった訳・進み具合の行。報告の行は訳さない・docs/開発メモ/多言語.md）
-from . import audio, drummap, echo, flow, form, groove, handoff, intent, kime, loops, make_mark, music, namewords, nest, nlmf, repeat, rhythm, stats, style, theme, window
+from . import audio, drummap, echo, flow, form, groove, handoff, intent, kime, loops, make_mark, music, namewords, nest, nlmf, repeat, rhythm, stats, style, tail, theme, window
 
 ROOT = Path(__file__).resolve().parent.parent
 CLIP_COLOR = '#e0a040'
@@ -3027,7 +3027,8 @@ def _derive_hits(a, proj, bkey, auto, it, secs, ons, mu, tempo, end, plan, dv):
     blk = lambda b: any(r0 - 1e-9 <= b < r1 - 1e-9 for r0, r1 in plan['blocked'])
     hits = [h for h in hits if not blk(h.beat)]
     bars = mu['bars']
-    brk = dv['brk'] = [(br['beat'], br['beat'] + br['len']) for br in mu['breaks'] if br['kind'] == 'all' or br['len'] >= 1.0]
+    brk = dv['brk'] = [(br['beat'], br['beat'] + br['len']) for br in mu['breaks'] if br['kind'] == 'all' or br['len'] >= 1.0] \
+        + dv.get('tail_blk', [])   # 曲の終わりを詰めてある時の、打たない範囲（tail.hit_limit）
     r = dv['ratio']
     up = lo = avoid = None
     if r < 1 - 1e-6:   # 間の難易度・下の難易度があれば入れ子に（間に無い打点から・下にある打点は後に間引く）
@@ -3259,6 +3260,7 @@ def _derive_predict(proj, dv, auto, it, secs, ons, bars, end, tempo, at, d, r, m
     hits = derive.mark_groups(derive.base_hits(at, auto, secs, ons, it), gs)   # 同じ組を同じ決まりで（d の compose の _derive_hits と同じ）
     if pl:
         hits = [h for h in hits if not any(r0 - 1e-9 <= h.beat < r1 - 1e-9 for r0, r1 in pl['blocked'])]
+    hits = [h for h in hits if not any(r0 - 1e-9 <= h.beat < r1 - 1e-9 for r0, r1 in dv.get('tail_blk', ()))]   # 曲の終わりを詰めてある時（d の compose と同じ）
     up, lo, _, _ = _derive_nest(proj, dv, auto, it, secs, ons, bars, end, tempo, at, d, memo)
     mv, want = dv.get('drum_moves'), None   # 両手の数を前の作りにそろえる時（_derive_hits と同じ）
     if mv is not None:
@@ -3547,9 +3549,17 @@ def _compose(a):
     end_clip = math.ceil(end / 4) * 4
     keeps = intent.keep_ranges(it) if not dv else []   # 意思入れの「そのまま残す」（前の譜面のノーツを NLM の「固定」と同じに残す・基準だけ）
     plan = _keep_plan(proj, dkey, as_written, end_clip, cut, only, keeps) if (regen or dv) else None
+    # 曲の終わりを詰めてある（NLM かアプリの「終わりを詰める」・automap/tail.py）: 切る所の 2 秒前より後ろには新しく打たない（後で書き出しから
+    # 落ちるノーツを作らない）。落とすのは打点だけ＝曲の終わりの拍 end・クリップを敷く範囲（_cover_clips・coverage_holes）は元の長さのまま
+    # （縮めると、後で元の長さに戻した時に足りない所が「NLM で消した所」とみなされて二度と打たれない）。残したノーツ（NLM で直した所・固定）は
+    # そのまま。打たない範囲として plan の blocked に足す＝後の段（入りの前に足す・偶奇合わせ・派生の足し）もここには足さない
+    tl_lim = tail.hit_limit(proj, end * 60 / bpm - lead / 1000)
+    tl_blk = [(tl_lim + 1e-6, max(end_clip, tl_lim) + 64.0)] if tl_lim is not None else []
+    if plan and tl_blk:
+        plan = dict(plan, blocked=plan['blocked'] + tl_blk, prev_notes=[n for n in plan['prev_notes'] if n['beat'] <= tl_lim + 1e-6])
     if dv:   # 派生: 打点を基準の譜面から（下は間引く・上は足す）。派生の難易度の NLM で直した所は下の決まりで残る
         dv['lane'] = _derive_lane(proj, dv['bkey'], plan)
-        dv.update({'as_written': as_written, 'end_clip': end_clip, 'with': _derive_with(a)})   # 一緒に作る派生の見込みに使う
+        dv.update({'as_written': as_written, 'end_clip': end_clip, 'with': _derive_with(a), 'tail_blk': tl_blk})   # 一緒に作る派生の見込みに使う
         dv.update(out=out, used_groups=repeat_groups)   # 同じ音楽の区間の組（基準の報告が読めない時はこの作り直しで選び直した組）
         hits = _derive_hits(a, proj, dv['bkey'], hits, it, secs, ons, mu, tempo, end, plan, dv)
     if plan:   # NLM で直した所（残したクリップ・消した所）には打たない・残したノーツから 1/8 拍未満にも打たない。残したノーツは決めたノーツとして流れへ
@@ -3566,6 +3576,8 @@ def _compose(a):
             if round(h.beat, 4) in out_model:
                 h.motif = out_model[round(h.beat, 4)]
         hits = sorted(hits + kh, key=lambda h: h.beat)
+    elif tl_blk:   # 初めて作る（結果のファイルが無い・--fresh）: 入力の元のプロジェクトが詰めてある時
+        hits = [h for h in hits if h.beat <= tl_lim + 1e-6]
     prow, tilt, feats = {}, None, None
     vranges, vrep = _variant_ranges(it, getattr(a, 'variant', 0), only), None   # 「案 k」（「珍しい型まで」は 2026-11-28 に除いた）
     lot = None   # くじで型を選ぶ（試し・--pick lottery・automap/lottery.py）
@@ -3685,6 +3697,12 @@ def _compose(a):
     # 自由に作り、ほかの打点は前の結果（結果のファイルの作ったノーツ）の置き方に弱く寄せる（決めたノーツ・重み --anchor-w）。
     # 寄せる所の打点は前の譜面の打点にそろえ、自由に作る所は振りの数の偶奇を前の譜面に合わせる（_prev_sync）
     anc = _prev_plan(a, plan, it, mu, end, only, tempo)
+    # 前の版は曲の終わりを詰めて作った（報告の行）: 今は切る所が後ろ（元の長さに戻した・延ばした）なら、まだ打っていない所を自由に作る所に
+    tl_was = tail.parse_line(_prev_md(a, out, None)) if regen and not dv else None
+    tl_to = tl_lim if tl_lim is not None else end
+    if anc.get('at') and tl_was is not None and tl_was < tl_to - 1e-3:
+        anc['free'] = intent.merge_spans(list(anc['free']) + [(tl_was, tl_to)])
+        anc.setdefault('what', []).append('曲の終わりを延ばした所')
     if _SETS.get('plans') and not dv:   # くり返しのセットの小節の型（左右逆の単位は前の単位の型の左右入れ替え・新しいセットの頭は違う型）
         _SETS['vbox'], _SETS['pal_of'], _SETS['blocks'] = vbox, pal_of, blocks   # 新しいセットの頭の小節の型を引き直す口
         _sets_bars(bgd, fbox, mu, hits, _SETS['plans'])
@@ -3927,7 +3945,7 @@ def _compose(a):
             gen, cost = flow_gen()
     sets_soft = _SETS.setdefault('soft', []) if REP_SETS else None   # くり返しのセット: 基準でも同じ振りの入りの直前 1 拍以内の両手を片手にしてよい（派生と同じ道）
     motif_cut, motif_add = [], []
-    mb_block = (list(plan['blocked']) if plan else []) + intent.rest_spans(it)   # 休みの区間にも足さない（前は休みの終わりに足した）
+    mb_block = (list(plan['blocked']) if plan else tl_blk) + intent.rest_spans(it)   # 休みの区間にも足さない（前は休みの終わりに足した）
     if anc.get('at') and not anc.get('sync_skip') and not only:   # 前の譜面に寄せる所（打点を前の譜面にそろえた）では入りの前を抜かない・足さない（試し・下の _anchored_spans）
         mb_block += _anchored_spans(anc['free'], kime.ANCHOR_MARGIN)
     if any(getattr(h, 'motif', None) for h in hits):   # 両手から入る手本の入りを先にそろえて、手本の置き方を決め直す
@@ -3965,7 +3983,7 @@ def _compose(a):
             motif_rep, _ = _motif_match(hits, events, gen, motif_groups)
             kept_miss = _kept_miss(hits, gen)
     if REP_SETS and _SETS.get('marked') and not dv:   # くり返しのセット: 左右逆が置けない続きの頭と終わりで両手の振りの向きのそろい方を合わせる（同じ振りの入りを合わせた後）
-        gen, cost = _sets_parity(hits, events, gen, cost, flow_gen, anc, only, (list(plan['blocked']) if plan else []) + intent.rest_spans(it),
+        gen, cost = _sets_parity(hits, events, gen, cost, flow_gen, anc, only, (list(plan['blocked']) if plan else tl_blk) + intent.rest_spans(it),
                                  repeat_groups, ons, motif_groups)
         if motif_groups:
             motif_rep, _ = _motif_match(hits, events, gen, motif_groups)
@@ -4099,6 +4117,9 @@ def _compose(a):
              make_mark.line(make_was if (part and make_why) else make_now),
              f'- 出力: {out.name}（' + ('作ったままのクリップだけ入れ替え・NLM で直した所は残した' if plan else
                                                          'この難易度は作った譜面だけ・一番上のレーン') + '）',
+             # 曲の終わりを詰めてある（次の作り直しが読む＝tail.parse_line・詰めていなければ行も足さない）。一部だけの作り直しは、まだ打っていない所を引き継ぐ
+             *filter(None, [tail.report_line(tl_lim if not part or (part[0] <= (tl_was or 0) + 1e-6 and part[1] >= end - 1e-6) else
+                                             min((x for x in (tl_was, tl_lim) if x is not None), default=None), tl_lim is not None)]),
              (f'- 「ここから」（拍 {cut:g}）より前は結果のファイルのまま残した（ノーツ {len(keep["notes"])}・'
               f'ほか {sum(len(v) for k, v in keep.items() if k != "notes")}）。後ろだけ作り直した' if cut is not None else ''), '',
              *(_derive_lines(dv, final, tempo, proj, plan, n_anc, a, lib) if dv else []),

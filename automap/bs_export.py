@@ -10,6 +10,8 @@ NLM（Non-Linear Mapper Oz-Co2版・https://github.com/Oz-Co-two/nlm-oz-co2 ・G
     connectedCoverFit（補正の要る画像は写していない）
   - js/media/cover-fit.js: coverNeedsFix（補正が要るかの判定だけ）
   - serve.py の _convert_to_ogg（/__convert/toOgg・ffmpeg の引数）・app.py の read_song_file（音源の名前・mtime）
+- NLM のコミット `ef9f13c`・`7b01f2a`（2026-12-21・「曲の終わりを詰める」）から、曲の終わりのフェードアウトの分だけ:
+  editor-app.js の exportMap（fadeAt・fadeOut・印の fade）・songFade・getSongFade（automap/tail.py）・serve.py の _ogg_cmd（afade）
   NLM の版が上がったら tools/nlm_export_check.py で NLM の書き出しと比べ、違えば写し直す。
 
 決まり（NLM と同じ）:
@@ -19,9 +21,9 @@ NLM（Non-Linear Mapper Oz-Co2版・https://github.com/Oz-Co-two/nlm-oz-co2 ・G
 - NLM は書き出す印（設定のノードの diffs）に関係なく「中身のある Standard の難易度」を全部書き出す（印は 1 つ以上選んだかの
   確かめだけ）。ここでは約束どおり印（または diffs の指定）の難易度だけを書く。diffs='all' で NLM と同じ全部。
 - Info.dat は JSON.stringify(info, null, 2)・難易度は JSON.stringify(json)（数の書き方も JS と同じ＝js_dumps）。
-- song.egg は無音追加・Music の配置（切り貼り）・音量の補正を焼き込む（serve.py と同じ）。soundfile で読める音源は soundfile で
+- song.egg は無音追加・Music の配置（切り貼り・終わりを詰めた形も）・音量の補正・曲の終わりのフェードアウトを焼き込む（serve.py と同じ）。soundfile で読める音源は soundfile で
   OGG Vorbis（品質 0.5＝ffmpeg の -q:a 5）に、読めない形式は ffmpeg（PATH・NLM と同じ引数）。.nlm-egg.json の印も NLM と同じ形
-  ＝音源・無音追加・配置・音量が前と同じなら変換しない（NLM で書き出した後でも、こちらで書き出した後でも）。
+  ＝音源・無音追加・配置・音量・フェードが前と同じなら変換しない（NLM で書き出した後でも、こちらで書き出した後でも）。
 
 写しと違う所（NLM の書き出しには無い・2026-11-09）:
 - **ANP の印**: Info.dat の `_customData._editors`（ChroMapper・MMA2・Beat Sage と同じ慣例＝`_lastEditedBy` とエディタ名をキーに
@@ -48,9 +50,10 @@ from pathlib import Path
 from . import diffs as D
 from . import nlmf
 from . import sfread
+from . import tail
 from automap.i18n import T   # 書き出しの窓に出る文（呼ぶ時に訳す・キーの頭は srv.bx.）
 
-NLM_COMMIT = '8b378d096036a4d77f4f31773f83389ce180f159'
+NLM_COMMIT = '8b378d096036a4d77f4f31773f83389ce180f159'   # 曲の終わりのフェードアウトだけは ef9f13c・7b01f2a から（頭の説明）
 OUT_DIFFS = ['Easy', 'Normal', 'Hard', 'Expert', 'ExpertPlus']   # editor-app.js の OUT_DIFFS
 DIFF_RANK = {'Easy': 1, 'Normal': 3, 'Hard': 5, 'Expert': 7, 'ExpertPlus': 9}   # _DIFF_RANK
 DIFF_NJS = {'Easy': 10, 'Normal': 10, 'Hard': 10, 'Expert': 12, 'ExpertPlus': 16}   # _DIFF_NJS
@@ -578,13 +581,16 @@ def egg_out_sec(P, src, lead_ms):
 
 
 def egg_plan(proj, tempo, dur):
-    """書き出す song.egg の作り方（exportMap）→ {pieces, lead_in_ms, segs, gain_db}"""
+    """書き出す song.egg の作り方（exportMap）→ {pieces, lead_in_ms, segs, gain_db, fade}。fade＝曲の終わりのフェードアウト
+    [下げ始める秒（song.egg の秒）, 長さ]（無ければ None）"""
     sn = song_node(proj)
     P = music_pieces(proj, tempo, dur)
     whole = len(P) == 1 and P[0][0] < 1e-6 and dur is not None and abs(P[0][1] - dur) < 1e-3
     lead = lead_in_ms(sn) if not P else (js_round(P[0][2] * 1000) if whole else 0)
     segs = [[js_round(v * 1000) / 1000 for v in q] for q in P] if (P and not whole) else None
-    return {'pieces': P, 'lead_in_ms': lead, 'segs': segs, 'gain_db': gain_db(sn)}
+    f = tail.song_fade(proj, dur) if P else None
+    fade = [js_round(v * 1000) / 1000 for v in (f[0], f[1] - f[0])] if f else None
+    return {'pieces': P, 'lead_in_ms': lead, 'segs': segs, 'gain_db': gain_db(sn), 'fade': fade}
 
 
 def audio_path(proj):
@@ -1082,6 +1088,9 @@ def plan_proj(proj):
         missing.append('audio')
     if not chosen:
         missing.append('diffs')
+    n_after = sum(len(st['flat'][k]) - len(cut_flat(st['flat'], ctx.cut_b)[k]) for st in map(ctx.std, chosen) for k in ('notes', 'chains'))
+    if n_after:   # 履歴から前の版を戻した時などに、曲の終わりを詰めた所より後ろにノーツがある事がある（NLM と同じく書き出さない＝cut_flat）
+        warnings.append(T('srv.bx.e.afterEnd', '曲の終わり（切った所）より後ろのノーツ {n} 個は書き出さない（要る時は「終わりを詰める」で切る所を後ろへ）', n=n_after))
     marked_empty = [D.TEXT[dn] for dn in OUT_DIFFS if js_truthy(ctx.marks.get(dn)) and dn not in ne]
     if marked_empty:
         warnings.append(T('srv.bx.e.markedEmpty', '書き出す印が付いているが中身の無い難易度は書き出さない: {list}', list=T('ui.sep', '・').join(marked_empty)))
@@ -1254,6 +1263,8 @@ def egg_mark(path, egg):
     st = os.stat(path)
     mark = {'name': os.path.basename(path), 'size': st.st_size, 'mtime': os.path.getmtime(path) * 1000,
             'leadInMs': egg['lead_in_ms'], 'segs': egg['segs'], 'gainDb': egg['gain_db']}
+    if egg.get('fade'):   # フェードアウトが無ければキーごと無し（NLM と同じ・前と同じ印）
+        mark['fade'] = egg['fade']
     if egg.get('limit'):   # こちらのリミッター（NLM には無い項目・使った時だけ＝使わない時の印は NLM と同じ）
         mark['limit'] = egg['limit']
     return mark
@@ -1271,6 +1282,7 @@ def egg_same(prev, mark):
             and _num_eq(_or(prev.get('leadInMs'), 0), mark['leadInMs'])
             and js_dumps(_or(prev.get('segs'), None)) == js_dumps(mark['segs'])
             and _num_eq(_or(prev.get('gainDb'), 0), mark['gainDb'])
+            and js_dumps(_or(prev.get('fade'), None)) == js_dumps(mark.get('fade'))
             and js_dumps(_or(prev.get('limit'), None)) == js_dumps(mark.get('limit')))
 
 
@@ -1278,9 +1290,28 @@ def _gain(g):
     return float('%.2f' % g) if abs(g) >= 0.005 else 0.0
 
 
+def fade_samples(fade, sr):
+    """フェードアウト [下げ始める秒, 長さ] → (下げ始めるサンプル, 下げる長さのサンプル数)。ffmpeg の afade の st・d（'%.3f' 秒）と同じ丸め"""
+    return trim_sample(float('%.3f' % fade[0]), sr), trim_sample(float('%.3f' % fade[1]), sr)
+
+
+def fade_out(buf, pos, fade, sr):
+    """song.egg の pos サンプル目からの音 buf（サンプル, チャンネル）を、フェードアウトの分だけ下げる（その場で）。ffmpeg の
+    afade=t=out:curve=tri と同じ大きさ＝サンプルごとに (終わり − 今) / 長さ を 0〜1 に切った倍率（まっすぐ下がる・終わりから後ろは 0）"""
+    import numpy as np
+    s0, n = fade_samples(fade, sr)
+    a = max(0, s0 - pos)   # 下げ始める所（buf の中）
+    if n <= 0 or a >= len(buf):
+        return buf
+    g = np.clip((s0 + n - np.arange(pos + a, pos + len(buf), dtype=np.float64)) / n, 0.0, 1.0)
+    buf[a:] = (buf[a:] * g[:, None]).astype(np.float32)
+    return buf
+
+
 def write_egg_sf(src, dst, egg, cancel=None, log=None, info=None):
-    """soundfile で読める音源 → OGG Vorbis（無音追加・切り貼り・音量は ffmpeg と同じ位置と大きさ）。egg['limit']＝[目標 LUFS, 上限 dB] なら
-    全体を読んでからリミッターを掛ける（automap/loudness.limit・こちらだけの処理）。info（dict）にリミッターの結果を入れる"""
+    """soundfile で読める音源 → OGG Vorbis（無音追加・切り貼り・音量・終わりのフェードアウトは ffmpeg と同じ位置と大きさ）。egg['limit']＝
+    [目標 LUFS, 上限 dB] なら全体を読んでからリミッターを掛ける（automap/loudness.limit・こちらだけの処理・フェードアウトはリミッターの後＝
+    下げた所をリミッターが持ち上げない）。info（dict）にリミッターの結果を入れる"""
     import numpy as np
     import soundfile as sf
     say = log or (lambda s: None)
@@ -1301,7 +1332,7 @@ def write_egg_sf(src, dst, egg, cancel=None, log=None, info=None):
             parts = [(0, n, lead)]
             total = lead + n
         say(T('srv.bx.e.egg', 'song.egg を作る（{sec} 秒・{sr} Hz・{ch} ch）…', sec=f'{total / sr:.1f}', sr=sr, ch=ch))
-        lim = egg.get('limit')
+        lim, fade = egg.get('limit'), egg.get('fade')
         whole = [] if lim else None
         with sf.SoundFile(str(dst), 'w', samplerate=sr, channels=ch, format='OGG', subtype='VORBIS', compression_level=1 - EGG_QUALITY) as fo:
             pos = 0
@@ -1324,7 +1355,7 @@ def write_egg_sf(src, dst, egg, cancel=None, log=None, info=None):
                 if whole is not None:
                     whole.append(buf)
                 else:
-                    fo.write(buf)
+                    fo.write(fade_out(buf, pos, fade, sr) if fade else buf)
                 pos += m
             if whole is not None:
                 from . import loudness
@@ -1335,14 +1366,16 @@ def write_egg_sf(src, dst, egg, cancel=None, log=None, info=None):
                 for a in range(0, len(y), BLOCK):
                     if cancel and cancel():
                         raise BsExportCancelled(T('srv.bx.e.cancel', '書き出しをやめた'))
-                    fo.write(np.ascontiguousarray(y[a:a + BLOCK], dtype=np.float32))
+                    b_ = np.ascontiguousarray(y[a:a + BLOCK], dtype=np.float32)
+                    fo.write(fade_out(b_.copy(), a, fade, sr) if fade else b_)
     return total, sr
 
 
 def ffmpeg_cmd(ffmpeg, src, dst, egg):
-    """serve.py の _convert_to_ogg と同じ ffmpeg の引数"""
+    """serve.py の _ogg_cmd と同じ ffmpeg の引数（並べ終えた後で音量を変え、最後に曲の終わりを下げる）"""
     g = egg['gain_db']
     vol = 'volume=%.2fdB' % g if abs(g) >= 0.005 else ''
+    fade = 'afade=t=out:st=%.3f:d=%.3f:curve=tri' % tuple(egg['fade']) if egg.get('fade') else ''
     cmd = [ffmpeg, '-y', '-i', str(src), '-vn']
     segs = egg['segs']
     if segs:
@@ -1353,12 +1386,13 @@ def ffmpeg_cmd(ffmpeg, src, dst, egg):
         else:
             parts.append(''.join('[p%d]' % i for i in range(len(segs))) + 'amix=inputs=%d:normalize=0:dropout_transition=0[out]' % len(segs))
             out = '[out]'
-        if vol:
-            parts.append(out + vol + '[vol]')
-            out = '[vol]'
+        for f, name in ((vol, '[vol]'), (fade, '[fade]')):
+            if f:
+                parts.append(out + f + name)
+                out = name
         cmd += ['-filter_complex', ';'.join(parts), '-map', out]
     else:
-        af = (['adelay=%d:all=true' % egg['lead_in_ms']] if egg['lead_in_ms'] > 0 else []) + ([vol] if vol else [])
+        af = (['adelay=%d:all=true' % egg['lead_in_ms']] if egg['lead_in_ms'] > 0 else []) + [f for f in (vol, fade) if f]
         if af:
             cmd += ['-af', ','.join(af)]
     return cmd + ['-c:a', 'libvorbis', '-q:a', '5', str(dst)]
@@ -1540,7 +1574,7 @@ def write(path, dest_root, folder=None, changes=None, diffs=None, log=None, canc
         part = dest / 'song.egg.part'
         try:
             data = Path(ctx.audio).read_bytes()[:4]
-            if data == b'OggS' and not (egg['lead_in_ms'] > 0 or egg['segs'] or egg['gain_db'] or egg.get('limit')):
+            if data == b'OggS' and not (egg['lead_in_ms'] > 0 or egg['segs'] or egg['gain_db'] or egg.get('limit') or egg.get('fade')):
                 shutil.copyfile(ctx.audio, part)   # 元が OGG で手を加えない時はそのまま写す
             elif ctx.sf_ok:
                 write_egg_sf(ctx.audio, part, egg, stop, say, lim_info)

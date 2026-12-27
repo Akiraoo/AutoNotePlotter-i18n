@@ -202,6 +202,7 @@ function drawLanes(total) {
     OVL.forEach(o => { if (o.n === l.n) o.f(g, X, l.y, l.h, V.t0, V.t0 + V.span); }); g.restore();
     g.fillStyle = css('--outline'); g.fillRect(GUT, l.y + l.h + 1, w - GUT, 1);
   });
+  tailShade(g, w, total);   // 曲の終わりを詰めてある時: 切った所より後ろを暗く
   // 選んだ所・候補・ドラッグ中
   g.save(); g.beginPath(); g.rect(GUT, 0, w - GUT, total); g.clip();
   S.sel.forEach(([b0, b1]) => { const x0 = X(timeOf(b0)), x1 = X(timeOf(b1));
@@ -238,6 +239,17 @@ function drawLanes(total) {
   g.fillStyle = css('--outline'); g.fillRect(GUT - 1, 0, 1, total);
   head(g, total);
 }
+// 曲の終わりを詰めてある時（S.D.tail＝js/tail.js・docs/アプリ仕様.md 28 節）: 切った所より後ろを暗くし、境目に線。帯の見える範囲は元の長さのまま
+// （後で伸ばせるように）。線は devX で点（デバイスのピクセル）に直に描く（スクロールでにじみが変わらない）
+const tailCut = () => (S.D.tail && S.D.tail.cut ? S.D.tail.end : null);
+function tailShade(g, w, h) {
+  const c = tailCut(), q = pxSec(); if (c == null || !(q > 0) || X(c) > w) return;
+  const dpr = DPR(), x0 = Math.max(Math.round(GUT * dpr), devX(c, q));
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = css('--cutDim'); g.fillRect(x0, 0, Math.ceil(w * dpr) - x0, h * dpr);
+  if (X(c) >= GUT) { g.fillStyle = css('--cut'); g.fillRect(x0, 0, Math.max(1, Math.round(1.5 * dpr)), h * dpr); }
+  g.restore();
+}
 function drawOverview() {
   const [g, w, h] = setup($('ovw'));
   g.fillStyle = css('--panel'); g.fillRect(0, 0, w, h);
@@ -246,10 +258,12 @@ function drawOverview() {
   g.fillStyle = css('--textmute');
   S.D.notes.forEach(([tm, , , c]) => { g.fillStyle = c === 0 ? css('--red') : css('--blue'); g.fillRect(OX(tm), h * (c === 0 ? 0.44 : 0.6), 1, h * 0.13); });
   S.W.ranges.forEach(r => { g.fillStyle = r.set.rest ? '#868e96' : r.set.motif ? '#ae3ec9' : '#e8590c'; g.fillRect(OX(timeOf(r.b0)), h * 0.82, Math.max(2, OX(timeOf(r.b1)) - OX(timeOf(r.b0))), h * 0.09); });
+  const c = tailCut();
+  if (c != null) { const x = Math.round(OX(c)); g.fillStyle = css('--cutDim'); g.fillRect(x, 0, w - x, h); g.fillStyle = css('--cut'); g.fillRect(x, 0, 1.5, h); }   // 切った所より後ろ
   g.strokeStyle = css('--textdim'); g.lineWidth = 1.5; g.strokeRect(OX(V.t0), 1, OX(V.t0 + V.span) - OX(V.t0), h - 2); g.lineWidth = 1;
   g.fillStyle = css('--head'); g.fillRect(OX(S.t) - 1, 0, 2, h);
   g.fillStyle = css('--panel2'); g.fillRect(0, 0, GUT, h);
-  g.fillStyle = css('--textmute'); g.font = F(12); g.fillText(t('tl.overview', '全体'), 12, h / 2 + 4);
+  g.fillStyle = css('--textmute'); g.font = F(12); g.fillText(t('tl.overview', '全体'), 12, 15 * UI.s);   // 下は「終わりを詰める」のボタン（#tailBtn・tail.css）
 }
 
 // ---- 帯の中身 ----

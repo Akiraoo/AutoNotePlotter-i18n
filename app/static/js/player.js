@@ -7,6 +7,7 @@
 // 3 つの音を入れ直し続け、歌から 60〜73ms 遅れたまま・直す閾値 40ms 未満の 20ms のずれは残ったまま）。再生中の位置の変更・▶・大きなずれは
 // 4 つを止めて同じ位置に入れ、4 つとも読めたら同じ処理の中で鳴らし始める（startAt）。小さなずれはその音の速さを少しだけ変えて寄せる。
 import {S, emit} from './store.js';
+import {fadeSpan, fadeGain} from './tailcalc.js';   // 曲の終わりを詰めた時のフェードアウト（docs/アプリ仕様.md 28 節）
 import {W} from './uiwords.js';   // 画面の字（パートの名前＝共通の ui. の言葉・docs/開発メモ/多言語.md）
 
 export const STEM = [{k: 'vocals', n: W.vocals(), c: '--voc'}, {k: 'drums', n: W.drums(), c: '--drm'},
@@ -15,6 +16,11 @@ export const STEM = [{k: 'vocals', n: W.vocals(), c: '--voc'}, {k: 'drums', n: W
 // wait＝4 つをそろえて鳴らし始めるのを待っている（startAt・playing は true のまま＝▶ の形は再生中・S.t は動かした先で止まる）
 export const P = {au: [], on: [true, true, true, true], playing: false, stopAt: null, vol: 1, link: null, remote: false, wait: false};
 let raf = 0;
+// 曲の終わりを詰めてある時（S.D.tail・js/tail.js・時刻は元の音源の秒）: end＝詰めた終わり（詰めていなければ null＝音源の終わり）＝着いたら曲の終わりと
+// 同じ動き（ended）・fade＝フェードアウトの範囲 {a, b} か null＝4 つの音の volume で下げる（曲の音量のつまみ P.vol との掛け算）
+const TL = {end: null, fade: null};
+let AUD = null;              // 終わりの試聴（下の audition）
+const AUD_PRE = 3;           // 試聴はフェードの始まりのこの秒前から
 // seq＝一番新しいそろえの番号（続けて動かした時は一番新しい物だけが鳴らし始める・止める・曲を開く・つなぐで取り消す）・
 // from＝鳴らし始めた位置・steady＝鳴らし始めた後の時刻の進みが落ち着いた（sounding・watchSteady）・stat＝数（#pstest）
 const SYNC = {seq: 0, from: 0, t0: 0, steady: false, q: null, n: 0, since: 0, stat: {starts: 0, resyncs: 0, timeouts: 0, lastWait: 0}};
@@ -30,16 +36,27 @@ const RATE_ON = 0.012, RATE_OFF = 0.004, RATE_GAIN = 2, RATE_MAX = 0.05;
 const STEADY_TOL = 0.003, STEADY_N = 3, STEADY_MAX = 500;
 
 export function load(D) {
-  SYNC.seq++; P.wait = false;
+  stopAudition(); SYNC.seq++; P.wait = false;
   P.au.forEach(a => { a.pause(); a.src = ''; });
   P.au = STEM.map(s => { const a = new Audio(window.anpUrl(D.src[s.k])); a.preload = 'auto'; return a; });   // ?k=＝合言葉（js/key.js）
   P.au[0].addEventListener('ended', ended);
   P.au[0].addEventListener('loadedmetadata', () => emit('frame'));
-  P.playing = false; P.link = null; P.remote = false; P.stopAt = null; applyOn();
+  P.playing = false; P.link = null; P.remote = false; P.stopAt = null; setTail(D.tail); applyOn();
   emit('song');   // 曲を開いた（つないだリプレイは前の曲の物＝js/replaypane.js が外す）
 }
 export function now() { return P.link ? S.t : P.au[0] ? P.au[0].currentTime : 0; }
-export function applyOn() { P.au.forEach((a, i) => { a.muted = !P.on[i]; a.volume = P.vol; }); emit('player'); }
+const volAt = s => P.vol * fadeGain(AUD ? AUD.fade : TL.fade, s);   // s 秒の所の音量（フェードアウトの間だけ下がる）
+export function applyOn() { const v = volAt(now()); P.au.forEach((a, i) => { a.muted = !AUD && !P.on[i]; a.volume = v; }); emit('player'); }
+function fadeVol(s) { if (!TL.fade && !AUD) return; const v = volAt(s); P.au.forEach(a => { if (a.volume !== v) a.volume = v; }); }   // 毎コマ・位置を動かした時
+// 曲の終わり（元の音源の秒）: 詰めてあればその所・無ければ音源の終わり
+export const songEnd = () => TL.end ?? (S.D ? S.D.dur : 0);
+// 詰めた終わりとフェードを入れ替える（曲を開いた時・詰めた／元に戻した時）。再生中なら今の位置から新しい終わりで続く
+export function setTail(t) {
+  TL.end = t && t.cut ? t.end : null; TL.fade = t && t.fade > 0 ? fadeSpan(t.end, t.fade) : null;
+  if (!P.au.length || P.link) return;
+  const v = volAt(now()); P.au.forEach(a => { a.volume = v; });
+  if (!P.playing && S.D && S.t > songEnd()) seek(S.t);   // 止まっている位置が切った所より後ろ → 終わりへ
+}
 export function setVolume(v) { P.vol = Math.max(0, Math.min(1, v)); applyOn(); }
 export const busyPlaying = () => P.playing || (!!P.link && P.remote);   // 鳴っているか（自分の音かつないだリプレイ）
 // 自分の音が本当に鳴っているか（切る音の予約・preview.js の clickTick）: 再生中で、そろえて待っている間でなく、鳴らし始めた後の時刻の進みが
@@ -62,6 +79,7 @@ function startAt(t) {
   P.wait = true; SYNC.from = t; SYNC.t0 = performance.now(); SYNC.stat.starts++;
   SYNC.steady = false; SYNC.q = null; SYNC.n = 0; SYNC.since = 0;
   au.forEach(a => { a.pause(); a.playbackRate = 1; a.currentTime = t; });
+  fadeVol(t);
   let timer = 0;
   const ready = a => !!a.error || (!a.seeking && a.readyState >= 3);
   const quit = () => { clearTimeout(timer); au.forEach(a => READY_EV.forEach(ev => a.removeEventListener(ev, check))); };
@@ -80,17 +98,21 @@ function startAt(t) {
   timer = setTimeout(check, 0);
 }
 export function play() {
+  stopAudition();
   if (P.link) { P.link.play(); return; }
   if (!P.au.length || P.playing) return;
   P.playing = true; emit('player'); loop();
   startAt(now());
 }
-// 曲の終わりまで鳴らしたら頭に戻って続ける（停止するまでくり返す・2026-11-02 利用者）。区間の再生（playRange）は区間の終わりで止める
+// 曲の終わりまで鳴らしたら頭に戻って続ける（停止するまでくり返す・2026-11-02 利用者）。区間の再生（playRange）は区間の終わりで止める。
+// 曲の終わりを詰めてある時は、詰めた終わりに着いた時にここへ来る（毎コマの loop と、窓が隠れて描き直しが止まっている間は下の 200ms の見張り）
 function ended() {
+  if (AUD) { stopAudition(); return; }
   if (!P.playing || P.stopAt != null) { pause(); return; }
   seek(0);   // 再生中＝4 つをそろえて頭から（startAt）
 }
 export function pause() {
+  stopAudition();
   if (P.link) P.link.pause();
   SYNC.seq++; P.wait = false;
   P.au.forEach(a => { a.pause(); a.playbackRate = 1; }); P.playing = false; P.stopAt = null; emit('player'); emit('frame');
@@ -98,19 +120,20 @@ export function pause() {
 export function toggle() { busyPlaying() ? pause() : play(); }
 export function seek(t) {
   if (!S.D) return;
-  t = Math.max(0, Math.min(S.D.dur - 0.05, t));
+  stopAudition();
+  t = Math.max(0, Math.min((P.link ? S.D.dur : songEnd()) - 0.05, t));   // つないだリプレイの曲は、詰める前に書き出した物の事がある
   if (P.link) P.link.seek(t);
   else if (P.playing) startAt(t);   // 再生中: 4 つを止めてそろえ、読めたら同時に鳴らし始める（続けて動かしたら一番新しい所から）
-  else P.au.forEach(a => { a.currentTime = t; });
+  else { P.au.forEach(a => { a.currentTime = t; }); fadeVol(t); }
   S.t = t; emit('frame');
 }
 export function playRange(t0, t1) { seek(Math.max(0, t0 - 0.3)); P.stopAt = t1 + 0.2; if (!busyPlaying()) play(); }
 // つなぐ・外す（js/replaypane.js）。つなぐ時は自分の音を止める。外す時は今の位置から自分の音で続けられるようにする（再生はしない）
 export function setLink(L) {
-  SYNC.seq++; P.wait = false;
+  stopAudition(); SYNC.seq++; P.wait = false;
   if (L) { P.au.forEach(a => { a.pause(); a.playbackRate = 1; }); P.playing = false; cancelAnimationFrame(raf); }
   P.link = L || null; P.remote = false;
-  if (!L) { P.stopAt = null; P.au.forEach(a => { a.currentTime = S.t; }); }
+  if (!L) { P.stopAt = null; if (S.t > songEnd()) S.t = songEnd() - 0.05; P.au.forEach(a => { a.currentTime = S.t; }); fadeVol(S.t); }
   emit('player'); emit('frame');
 }
 // リプレイの時刻に合わせる（t＝この画面の時刻・playing＝リプレイが再生中か）。区間の再生の終わり（stopAt）でリプレイを止める
@@ -125,12 +148,36 @@ export function follow(t, playing) {
 function loop() {
   cancelAnimationFrame(raf);
   const step = () => {
-    S.t = now(); watchSteady();
+    S.t = now(); watchSteady(); fadeVol(S.t);
     if (P.stopAt != null && S.t >= P.stopAt) { pause(); return; }
+    if (TL.end != null && !P.wait && S.t >= TL.end) { ended(); if (!P.playing) return; }   // 詰めた終わり
     emit('frame');
     if (P.playing) raf = requestAnimationFrame(step);
   };
   raf = requestAnimationFrame(step);
+}
+// ---- 終わりの試聴（js/tail.js の窓・まだ決めていない値で鳴らす） ----
+// cut＝切る所・fade＝フェードアウトの秒。フェードの始まりの AUD_PRE 秒前から cut まで、パートの入り切りに関係なく 4 つとも鳴らす。再生中なら止める。
+// 終わった・止めた・ほかの再生の操作をしたら、入り切り・音量・位置を元に戻して onEnd を呼ぶ。S.t・P.playing は動かさない＝帯は送られず、切る音も鳴らない。
+// リプレイとつないでいる間（P.link）は鳴らせない（null）→ {pos(): 今鳴っている秒, stop()}
+export function audition(cut, fade, onEnd) {
+  if (P.link || !P.au.length) return null;
+  pause();
+  const a0 = P.au[0], from = Math.max(0, cut - fade - AUD_PRE), X = AUD = {fade: fadeSpan(cut, fade), back: a0.currentTime, onEnd, raf: 0, timer: 0};
+  const pos = () => Math.max(from, Math.min(cut, a0.currentTime));
+  P.au.forEach(a => { a.muted = false; });
+  const tick = () => { if (AUD !== X || P.wait) return; fadeVol(a0.currentTime); if (a0.currentTime >= cut || a0.ended) stopAudition(); };
+  const step = () => { tick(); if (AUD === X) X.raf = requestAnimationFrame(step); };
+  X.timer = setInterval(tick, 100);   // 窓が隠れて描き直しが止まっている時も止まる
+  startAt(from); X.raf = requestAnimationFrame(step);
+  return {pos, stop: () => { if (AUD === X) stopAudition(); }};
+}
+export function stopAudition() {
+  const X = AUD; if (!X) return;
+  AUD = null; cancelAnimationFrame(X.raf); clearInterval(X.timer);
+  SYNC.seq++; P.wait = false;
+  P.au.forEach(a => { a.pause(); a.playbackRate = 1; a.currentTime = X.back; });
+  applyOn(); X.onEnd && X.onEnd();
 }
 // 4 つの音のずれを直す（歌が基準）: 小さなずれはその音の速さを少しだけ変えて寄せ（currentTime は入れない）、大きなずれ・長い読み込み待ちは
 // 4 つをそろえ直す（startAt）
@@ -140,6 +187,8 @@ setInterval(() => {
   const au = P.au, a0 = au[0];
   if (a0.paused || a0.ended) return;
   const t = a0.currentTime, ms = performance.now();
+  fadeVol(t);
+  if (TL.end != null && t >= TL.end) { ended(); return; }   // 窓が隠れて loop が止まっている時も、詰めた終わりを越えて鳴り続けない
   let resync = false;
   au.forEach((a, i) => {
     if (a.error) return;

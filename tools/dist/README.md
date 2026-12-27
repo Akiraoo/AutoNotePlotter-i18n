@@ -195,6 +195,32 @@ AutoNotePlotter\
 - 準備の窓の「4. 型のライブラリ」に 2 行目（手本の箱の表）・`/api/setup/status` の `box`（`app/setup.py` の box_state）。checkset の release・
   upgrade_check は同梱の表（`bundled`・`dist`）と、作り直しの報告の作り方の行が同梱の表（melody-box.sqlite）を使ったかを確かめる。
 
+## 型の元の作者の断り（2026-12-21 利用者・公開のたびに）
+
+型の元（BeatLeader・ScoreSaber のランク譜面）の作者のうち、BeatSaver のプロフィールで AI への利用などを断っている人の譜面を、配る型のライブラリ
+（library-dist.sqlite）と手本の箱（melody-box.sqlite）から外す（共作の譜面は譜面ごと）。仕組みは `tools/library_build/optout.py` の頭・
+docs/開発メモ/配布と道具.md「型の元の作者の断り」。**外した人の一覧（判断の記録）は開発の PC だけ**（設定の `library_optout`＝記録のフォルダ）＝
+公開のリポジトリ・配布物・リリースノートに名前や番号を書かない（リリースノート・CHANGES の書き方はこの節の終わり）。設定の無い PC では何もしない。
+
+公開の前の流れ（`checkset.py release` の最初の段が関所＝下の 1 か 4 が済んでいないと止まり、何をすればよいかを出す）:
+
+1. `.venv\Scripts\python.exe -I tools\library_build\optout_check.py` — 型の元の作者（上げた人・登録された共作者・作者の欄の名前を番号に引けた人）の
+   プロフィールを取り直し（約 700 人・1 秒に 1.4 回まで＝8 分ほど・読むだけ）、確かめ済みの控えと比べる。報告は記録のフォルダの `reports\`。
+   **決めていない候補**（新しい作者・説明文が変わった作者・新しい譜面で使い方の決まりに当たる物・判断が pending の人）か取れなかった物があれば 1 で終わる。
+   言葉（英語のほか日本語・中国語・韓国語・ロシア語・欧州の言葉）に当たった所に印が付くが、当たっただけでは外さない。
+   番号に引けない作者の欄の名前は知らせ（数と新しく増えた物）だけで止めない。
+2. 候補が出たら、報告を利用者に見せて決めてもらう → 記録: 外す `optout_check.py decide --author <番号> exclude --kind <種類> --quote <一文> --memo <訳>`
+   （前の名前は `--alias`・譜面ごとは `--map <key>`）・残す `decide … keep`・まだ決めない `decide … pending`（公開は止まる）・問題なしは
+   `optout_check.py accept <番号>…`（か `--rest`）。
+3. 外す物が増えた・減った時は作り直す: `python -I tools\library_build\make_dist.py`（記録を読んで外す・外した物の外は元と同じ答えかを確かめる）と、
+   手本の箱 `python -I tools\library_build\melody_full.py --manifest <一覧>… --out <表> --max-chain 8 --other-cache <控え>`（一覧・控えの場所は
+   記録のフォルダの sources.json・13 分ほど）→ `python -I tools\library_build\make_box_dist.py --src <表>`。作った表の info の `optout` に記録の指紋。
+4. `optout_check.py --offline`（取り直さずに比べ直す）で候補 0 → `checkset.py release`。関所は、最後の確かめが 7 日以内で候補 0・その後に判断の
+   記録が変わっていない・同梱する 2 つの表の指紋が今の記録と同じ、を見る。開発中の確かめだけなら `--no-optout-gate`（報告に「公開には使えない」）。
+
+CHANGES・リリースノート・告知では目立たせない（2026-12-27 利用者）: 「型の元にするランク譜面を少し見直しました（約 M%）。次の作り直しで譜面が少し変わることがあります」と、
+譜面が変わる事だけを後ろの方に 1 行で書く。外した訳・人数は書かない（作者の方への案内は README の節だけ）。
+
 ## アプリの更新（2026-11-03・NLM の app_update.py と同じ流れ・詳しくは app/update.py の頭）
 
 利用者「バージョンアップの仕組みも NLM 同等に用意したい」。
@@ -213,8 +239,10 @@ AutoNotePlotter\
    失敗したら退避した物を戻し、古い版のまま起動し直す（知らせを出す）。記録は `_update\apply.log`。
 5. 起動し直したアプリが `_update\` を片付け（記録は `<LOCALAPPDATA>\AutoNotePlotter\update.log` へ写す）、「〇〇に更新しました」。
 
-公開する時（GitHub への push・リリースは利用者が決める）: VERSION は前の公開の直後に上げてある（その版の CHANGES に変更点が溜まっている＝空なら
-make_public.py が止まる）・docs/リリースノート.md の頭にその版の節 → master にコミット（作業のフォルダをきれいに＝build-info.json の git が -dirty にならない）→ `checkset.py release`（配布物を作るのも
+公開する時（GitHub への push・リリースは利用者が決める）: **部品と Python の版の見直し**（一番最初に・下の「脆弱性の確かめ」＝上げる物を利用者と
+決めて、入れて確かめ終えてから次へ。後で上げる物が見つかると `checkset.py release` からやり直しになる）→ VERSION は前の公開の直後に上げてある（その版の CHANGES に変更点が溜まっている＝空なら
+make_public.py が止まる）・docs/リリースノート.md の頭にその版の節 → **型の元の作者の確かめ**（`python -I tools/library_build/optout_check.py`・
+下の「型の元の作者の断り」＝候補が出たら利用者が決めて直してから）→ master にコミット（作業のフォルダをきれいに＝build-info.json の git が -dirty にならない）→ `checkset.py release`（配布物を作るのも
 この中・`<作業>\build\release\` に zip と update.json）→ `upgrade_check.py --from <置き場>\published\<前に公開した版>`（前の版からの更新）→ **公開版**: `tools/dist/make_public.py`（public ブランチに「<版> 公開」の 1 コミットとタグ・
 開発の履歴とコミットの文は GitHub に出さない・この PC のユーザーのフォルダ・NAS・メールアドレス・リポジトリの置き場・開発の設定の場所が入って
 いれば止まる・`--check` は検査だけ・GitHub で訳の PR をマージした後は先に `git fetch github` と下の「訳の PR を取り込む手順」）→ `git push github public:master` と `git push github <版>`（NAS にも `git push origin public <版>`）→
@@ -316,6 +344,18 @@ nlm-rating・型のデータベース・★から決めた数（NJS の式・★
 配る前に、入れる物に既知の脆弱性が無いかを確かめる（2026-11-03 に初めて行い、Python 3.14.7 → 3.14.10・音を分けるパックの filelock 3.32.3 → 4.2.7・
 setuptools 78.1.0 → 84.2.1 に上げた）。
 
+**公開の準備の一番最初にする**（2026-12-25 利用者「リリースの準備をするときにバージョンアップについて、検討を先にするように」・上の「公開する時」の順番）。
+弱点（下の 1・2）だけでなく、新しい版が出ているかも見て、上げる物を決めてから入れる:
+
+- **新しい版**: 弱点が無くても、`.venv` と配布物を作る venv-build のそれぞれの python.exe で `-m pip list --outdated` を見る
+  （配布物の部品は `.venv` の版にそろえてある）。音を分ける部品は `.venv-sep` の `-m pip list --outdated` で見て、上げるかは NLM と一緒に決める（3 の共通の一覧）。
+- **表にして利用者と決める**: 1 つずつ「配布物に入るか・ANP の使い方で弱点に当たるか・上げるか見送るか」を表にして見せ、**上げる物を利用者と決めてから
+  入れる**（入れ方と確かめは 1・3。曲の解析・流れの計算の答えに効く部品と音を分ける部品は、3 のとおり NLM とそろえる）。
+- **出たばかりの版は公開日も見て、急ぐ理由（当たる弱点の直し・1 の「必ず上げる」版）が無ければ待つ**（乗っ取られた版を避けるため）。
+- **Python の系列（3.14 → 3.15 など）は公開の直前には変えない**。開発の PC に入れてある Python 本体（`.venv`・venv-build の元）は、ほかのプロジェクトも
+  使うので利用者に聞いてから上げる（配布物に入れる埋め込み用の Python は別の物＝1 の `PY_VERSION`）。
+- 上げなくても、見た日・上げた物・見送った物と理由を、この節の終わりに番号を続けて足す（4〜6 と同じ形）。
+
 1. **Python**: https://www.python.org/downloads/windows/ で最新の 3.14.x を見る。新しければ、そのリリースのページの
    「Windows embeddable package (64-bit)」の SHA-256 を `build_embed.py` の `PY_SHA256` に足し、`PY_VERSION` を上げる（ダウンロードして同じか確かめる。
    指紋の無い版では作れない＝試しだけ `--unpinned`）。「expedited security release」と書かれた版は必ず上げる。
@@ -358,3 +398,11 @@ setuptools 78.1.0 → 84.2.1 に上げた）。
    python・libs・torch-cpu を測り直した）。`MIN_VERSIONS` の filelock は 4.2.7 のまま据え置いた（前の版で入れた人は「おすすめの更新」＝今のままでも
    使え、差分の約 2MB だけ取り直せる。件が軽く、分ける時に使わない所なので入れ直しを強いない）。4.2.7 で入れた CPU 版のパックの写しで、
    おすすめの更新を最後まで通した（filelock だけ入れ替わり、試しに分けるまで通った）。torch は前回と同じく見送り（PYSEC-2025-194）。
+7. 2026-12-27 の確かめ（v2.1.1 の公開の前）: 一覧と実物を pip-audit（PyPI・OSV）で照らして torch の 1 件（PYSEC-2025-194・前と同じく見送り）だけ。
+   ただし urllib3 2.8.1（12-15・重さ High 3 件の直し）と bottle 0.13.5（安全の直し）は出てこなかった＝**新しい版の配布元の変更点も読む**。
+   上げた物（利用者と決めた）: 配布物の Python 3.14.10 → 3.14.11・urllib3 2.8.1・bottle 0.13.5、NLM（12-13 に上げた・v2.3.0-oz から）とそろえて numpy 2.5.5・
+   librosa 1.0.1・scikit-learn 1.10.0・soxr 1.2.0・threadpoolctl 3.8.0・certifi・charset-normalizer・cloudpickle・decorator・idna・narwhals・
+   packaging・platformdirs 4.14.10・pycparser、作業用の pip 26.3.1（.venv・venv-build）。確かめ: 上げる前と後の環境で こだま・BURN・ストロボ を控え無しから
+   compose（譜面・打点の候補・曲の中身が同じ）と曲の解析（テンポ・無音追加・区間が同じ）・全部のテスト（AUTOMAP_FULL_ANALYSIS=1）・
+   `sync_nlm_analysis.py check` 5/5。見送った物: 音を分ける部品の全部（NLM と同じ一覧のまま・上げる時は一緒に）・librosa 1.1.0
+   （12-14 に出たばかり・NLM は 1.0.1）・platformdirs 4.16.0（NLM とそろえた）・Python 3.15（公開の直前に系列を変えない）・テスト用の部品。

@@ -433,6 +433,10 @@ def test_make_mark_text(tmp_path):
     assert make_mark.of_report('# 報告\n' + make_mark.line(t) + '\n- 出力: x') == t
     assert make_mark.changed(make_mark.OLD, t) == '作り方が新しくなった' and make_mark.changed(t, make_mark.OLD) == '作り方が変わった'
     assert make_mark.changed(t, t) is None
+    # 手本の箱の表を作り直しただけ（作った日・場所の数の違い・2026-12-27）は同じ作り方・表の版が違えば違う作り方
+    t2 = t.replace('2026-11-27', '2026-12-21').replace('535591', '520000')
+    assert t2 != t and make_mark.changed(t, t2) is None and make_mark.changed(t, tr) == '作り方が変わった'
+    assert make_mark.changed(t, t.replace(f'表の版 {melody.VERSION}', f'表の版 {melody.VERSION + 1}')) == '作り方が変わった'
 
 
 def test_model_drift_retakes_the_model():

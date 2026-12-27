@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="/static/songpick.css">
 <link rel="stylesheet" href="/static/replays.css">
 <link rel="stylesheet" href="/static/replaypane.css">
+<link rel="stylesheet" href="/static/tail.css">
 <!-- 起動の見張り（2026-11-15 利用者「起動させたのだけど、画面が真っ暗なまま。前にも 1 回あった」）: 起動した瞬間に Windows の通信の番号が
   尽きていて（イベントの記録 Tcpip 4231）、画面の部品（JS）を読めず起動の処理が丸ごと動かなかった＝上の列だけの黒い画面のまま。
   key.js・main.js（とそれが読む部品）を読めなかった（script の error）・30 秒たっても main.js が動き始めない時は読み込み直す（このタブで 2 回まで・
@@ -88,7 +89,8 @@
   <section id="tl">
     <canvas id="ruler"></canvas>
     <div id="lanesWrap"><canvas id="lanes"></canvas></div>
-    <canvas id="ovw"></canvas>
+    <!-- 下の帯「全体」と、その左の見出しの列にいつも出る「✂ 終わりを詰める」（字・title・押せるかは js/tail.js の sync・大きさは tail.css） -->
+    <div id="ovwBox"><canvas id="ovw"></canvas><button id="tailBtn" type="button" disabled></button></div>
     <div class="hsplit" id="hsplit" title="ドラッグで帯と 3D の境目を動かす（ダブルクリックで自動に戻す）" data-i18n-t="idx.hsplitT"></div>
     <div id="bottom">
       <!-- 左下の欄: 「付けた指示」と「リプレイ」（遊んだリプレイを BL のリプレイアプリでここに開き、再生位置をアプリとそろえる＝js/replaypane.js）を切り替える -->

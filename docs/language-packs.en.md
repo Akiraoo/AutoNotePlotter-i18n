@@ -4,7 +4,7 @@ This guide explains how to translate the screens of Auto Note Plotter (ANP) into
 this page is all you need to make and share a language pack. You do not need to modify or redistribute the app.
 日本語: [language-packs.md](language-packs.md)
 
-The app includes Japanese (the default) and English. Other languages become available when you install a language pack made as
+The app includes Japanese (the default), English and Chinese (Simplified and Traditional). Other languages become available when you install a language pack made as
 described here.
 
 ## 1. What a language pack is
