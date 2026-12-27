@@ -16,3 +16,5 @@ This is the list of people who helped translate Auto Note Plotter (ANP). How to 
 |---|---|---|
 | English | `en` | Auto Note Plotter |
 | 日本語 Japanese（標準 original） | `ja` | Oz-Co-two |
+| 简体中文 Simplified Chinese | `zh-Hans` | [Akiraoo](https://github.com/Akiraoo) |
+| 繁體中文 Traditional Chinese | `zh-Hant` | [Akiraoo](https://github.com/Akiraoo) |
